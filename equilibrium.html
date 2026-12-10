@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equilibrium</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #1d2a3a; --muted: #5f6b7a; --line: #d9d3c7;
+    --soft: #f7f5f0; --accent: #DAE1E8; --navy: #143d50; --hot: #e2553d; --cold: #2f7ed8;
+    --good: #2f9e5b; --close: #d99a1e; --miss: #c8452f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #b9c6d3; border-radius: 8px; padding: 8px 14px;
+    background: var(--accent); color: var(--navy); font-weight: 700; }
+  button:hover { filter: brightness(1.04); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: transparent; color: var(--muted); border-color: var(--line); font-weight: 600; }
+  button.big { font-size: 17px; padding: 10px 22px; }
+  input[type=text] { font: inherit; padding: 7px 8px; border-radius: 6px; border: 1px solid #c9c2b4; background: #fff; color: var(--ink); }
+  select { font: inherit; padding: 6px 6px; border-radius: 6px; border: 1px solid #c9c2b4; background: #fff; color: var(--ink); }
+  sup { font-size: .72em; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .hidden { display: none !important; }
+
+  /* ---- header ---- */
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .logo { font-weight: 900; letter-spacing: .32em; font-size: clamp(22px, 4.6vw, 34px); }
+  .logo span { background: linear-gradient(90deg, var(--hot), #e9a23b 45%, var(--cold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bar { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--hot), #e9a23b 45%, var(--cold)); margin: 4px 0 10px; }
+  .stats { font-size: 13px; color: var(--muted); }
+  .stats b { color: var(--ink); }
+  .dots { display: flex; gap: 3px; flex-wrap: wrap; margin: 2px 0 10px; }
+  .dot { width: 18px; height: 8px; border-radius: 3px; background: #e5dfd3; }
+  .dot.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .dot.p { background: var(--good); }
+  .dot.c { background: var(--close); }
+  .dot.gap { margin-left: 7px; }
+
+  /* ---- play area ---- */
+  .main { display: flex; gap: 12px; flex-wrap: wrap; }
+  .scene { flex: 1 1 360px; min-width: 300px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; align-self: flex-start; }
+  .side { flex: 1 1 380px; min-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .tag { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8FA3B5; font-weight: 700; }
+  h3 { margin: 2px 0 6px; font-size: 19px; }
+  .prompt { margin: 0 0 8px; }
+  .data { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chip { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 13.5px; }
+  .chip b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .part { border-top: 1px dashed var(--line); padding: 8px 0 4px; }
+  .part:first-of-type { border-top: 0; }
+  .plabel { font-weight: 600; margin-bottom: 5px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ans { width: 130px; }
+  .exp { width: 48px; text-align: center; }
+  .opt { padding: 6px 10px; font-weight: 600; background: #fff; border: 1px solid #c9c2b4; color: var(--ink); }
+  .opt.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .verdict { border-radius: 8px; padding: 9px 11px; font-size: 14.5px; background: var(--soft); border-left: 4px solid var(--line); }
+  .verdict.p { border-left-color: var(--good); background: #eef8f1; }
+  .verdict.c { border-left-color: var(--close); background: #fdf6e7; }
+  .verdict.m { border-left-color: var(--miss); background: #fcefeb; }
+  .verdict .big { font-weight: 900; letter-spacing: .08em; }
+  .sol { margin-top: 5px; font-size: 13.5px; color: var(--muted); }
+  .hint { font-size: 13.5px; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 6px 9px; }
+  .note { font-size: 12.5px; color: var(--muted); }
+
+  /* ---- intro, finish ---- */
+  .intro .card { max-width: 780px; margin: 0 auto; text-align: center; }
+  .how { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+  .step { flex: 1 1 200px; max-width: 235px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 10px; }
+  .num { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 13px; line-height: 22px; margin-right: 6px; }
+  .lbl { font-weight: 700; font-size: 14.5px; }
+  .intro .row { justify-content: center; }
+  .record { border: 2px solid var(--navy); border-radius: 10px; padding: 8px 12px; margin: 8px 0 12px; background: var(--soft); }
+  .lb { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  .lb td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+  .lb td.r { color: var(--muted); width: 28px; }
+  .lb td.s { text-align: right; font-weight: 700; }
+  .lb tr.me td { background: #fdf1d8; }
+
+  /* ---- reference card ---- */
+  .modal { position: fixed; inset: 0; background: rgba(20,30,45,.45); display: flex; align-items: center; justify-content: center; z-index: 9; padding: 12px; }
+  .modal .card { max-width: 460px; width: 100%; }
+  .ref { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ref td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+  .ref td:last-child { text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  /* ---- compact (teaser) mode for short Canvas frames ---- */
+  #teaserBar { display: none; text-align: center; }
+  body.teaser .wrap { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 6px 8px; }
+  body.teaser #game, body.teaser #intro, body.teaser #finish, body.teaser #fsBar, body.teaser .dots, body.teaser #hstats { display: none !important; }
+  body.teaser #teaserBar { display: block; }
+  body.teaser .head { justify-content: center; }
+  .play { font-size: 18px; padding: 10px 24px; border-radius: 999px; background: var(--navy); color: #fff; border: 0; }
+  .tsub { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .tsub a { color: var(--navy); }
+  #leader { color: #9a6a00; font-weight: 600; }
+  #fsBar { display: none; justify-content: flex-end; margin-bottom: 4px; }
+  :fullscreen #fsBar, body.fs #fsBar { display: flex; }
+  :fullscreen, :fullscreen body { background: var(--bg); overflow: auto; }
+  svg text { font-family: inherit; }
+  #pause { position: fixed; inset: 0; z-index: 60; background: #1d2a3a; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #pause.hidden { display: none; }
+  body.teaser #pzBtn { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="fsBar"><button class="ghost" id="exitFs">Exit full screen ✕</button></div>
+  <div class="head">
+    <div class="logo"><span>EQUILIBRIUM</span></div>
+    <div class="row" style="gap:10px"><div class="stats" id="hstats"></div><button class="ghost hidden" id="pzBtn" title="Pause (P)" style="padding:3px 10px;font-size:12.5px">⏸ Pause</button></div>
+  </div>
+  <div class="bar"></div>
+
+  <div id="teaserBar">
+    <p style="margin:0 0 8px">Heat always flows until everything settles. <b>Can you predict where?</b></p>
+    <button class="play" id="playBtn">▶ Play full screen</button>
+    <div class="tsub"><span id="leader"></span>21 levels · saves as you go · calculator and scratch paper · <a href="#" id="newTab">or open in a new tab</a></div>
+  </div>
+
+  <div class="intro" id="intro">
+    <div class="card">
+      <h3 style="font-size:24px">Equilibrium</h3>
+      <p>Hot things cool, cold things warm, and ice melts until everything settles at one temperature. Predict exactly where it lands.</p>
+      <div class="how">
+        <div class="step"><svg viewBox="0 0 200 80" width="100%" height="80" aria-hidden="true">
+          <rect x="20" y="16" width="74" height="26" rx="5" fill="#fff" stroke="#c9c2b4"/><text x="57" y="34" font-size="13" text-anchor="middle" font-family="monospace" fill="#1d2a3a">150.0 g</text>
+          <rect x="106" y="16" width="74" height="26" rx="5" fill="#fff" stroke="#c9c2b4"/><text x="143" y="34" font-size="13" text-anchor="middle" font-family="monospace" fill="#1d2a3a">22.4 °C</text>
+          <rect x="60" y="50" width="80" height="22" rx="5" fill="#f7f5f0" stroke="#c9c2b4"/><text x="100" y="66" font-size="12" text-anchor="middle" fill="#5f6b7a">q = mcΔT</text></svg>
+          <div><span class="num">1</span><span class="lbl">Read the data</span></div></div>
+        <div class="step"><svg viewBox="0 0 200 80" width="100%" height="80" aria-hidden="true">
+          <rect x="30" y="20" width="90" height="34" rx="6" fill="#fff" stroke="#c9c2b4"/><text x="75" y="43" font-size="16" text-anchor="middle" font-family="monospace" fill="#1d2a3a">31.7</text>
+          <rect x="128" y="22" width="48" height="30" rx="6" fill="#143d50"/><text x="152" y="42" font-size="12" text-anchor="middle" fill="#fff">Lock</text></svg>
+          <div><span class="num">2</span><span class="lbl">Lock in your answer</span></div></div>
+        <div class="step"><svg viewBox="0 0 200 80" width="100%" height="80" aria-hidden="true">
+          <path d="M60 18 L68 66 L132 66 L140 18 Z" fill="#fff" stroke="#9aa6b2" stroke-width="2"/><path d="M63 34 L68 66 L132 66 L137 34 Z" fill="#e9a23b" opacity=".45"/>
+          <rect x="88" y="44" width="22" height="18" rx="3" fill="#b87333"/><text x="160" y="40" font-size="14" font-family="monospace" fill="#2f9e5b">✓</text></svg>
+          <div><span class="num">3</span><span class="lbl">Watch it settle</span></div></div>
+      </div>
+      <p class="stats">6 worlds + a boss · about 45 minutes · new numbers every attempt · tap <b>Reference</b> anytime for specific heats</p>
+      <p style="margin:0"><b style="color:#9a6a00">🏆 Most first-try Perfects tops the leaderboard.</b> Perfect = right value <i>and</i> right sig figs. Using a hint gives up the Perfect for that level. Your <b>first two runs</b> are ranked and the better one counts; a run counts as soon as you start. <b>⏸ Pause</b> (or P) stops the playing-time clock and hides the game.</p>
+      <div class="row" style="margin:12px 0 8px"><label for="who"><b>Name</b></label><input id="who" type="text" maxlength="40" placeholder="First and last name" style="width:240px"><button id="start" disabled>Start</button></div>
+      <div id="attInfo" class="stats"></div>
+      <div id="resume" class="hidden" style="margin:4px 0 10px"></div>
+      <p class="stats" style="margin:0"><b style="color:#9a6a00">Tier 2:</b> keep a handwritten work log as you play. Progress saves after every answer in this browser, so you can stop and come back.</p>
+    </div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="dots" id="dots"></div>
+    <div class="main">
+      <div class="scene"><svg id="svg" viewBox="0 0 400 360" width="100%" role="img" aria-label="Experiment"></svg></div>
+      <div class="side">
+        <div class="card" id="qcard"></div>
+        <div class="card hidden" id="vcard"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="wclear" class="hidden"></div>
+  <div id="finish" class="hidden"></div>
+  <div id="pause" class="hidden"><div class="card" style="max-width:420px;margin:0 auto;text-align:center">
+    <h3 style="margin-top:0">Paused</h3>
+    <p>The clock is stopped. The level is hidden until you return.</p>
+    <button id="pzGo">Back to the lab ▶</button><div class="stats" style="margin-top:6px">or press P</div>
+  </div></div>
+</div>
+
+<div class="modal hidden" id="refModal"><div class="card">
+  <div class="tag">Reference · OpenStax Chemistry 2e</div>
+  <table class="ref">
+    <tr><td>Water, liquid (c)</td><td>4.184 J/g·°C</td></tr>
+    <tr><td>Ice (c)</td><td>2.09 J/g·°C</td></tr>
+    <tr><td>Steam (c)</td><td>1.86 J/g·°C</td></tr>
+    <tr><td>Aluminum (c)</td><td>0.897 J/g·°C</td></tr>
+    <tr><td>Iron (c)</td><td>0.449 J/g·°C</td></tr>
+    <tr><td>Copper (c)</td><td>0.385 J/g·°C</td></tr>
+    <tr><td>Lead (c)</td><td>0.130 J/g·°C</td></tr>
+    <tr><td>Heat of fusion of water</td><td>334 J/g</td></tr>
+    <tr><td>Heat of vaporization of water</td><td>2257 J/g</td></tr>
+    <tr><td>Density of water</td><td>1.00 g/mL</td></tr>
+    <tr><td>1 kJ</td><td>1000 J</td></tr>
+  </table>
+  <p class="note">q = mcΔT · q = mΔH · ΔT = T<sub>final</sub> − T<sub>initial</sub> · Melting ice and boiling water stay at 0 °C and 100 °C. Exact phase-change temperatures (0.0 °C, 100.0 °C) never limit your sig figs.</p>
+  <p class="note"><b>Typing answers:</b> use scientific notation for big numbers: type 7.72 in the box and 3 after “× 10”, or type 7.72e3. Trailing zeros without a decimal point (like 7720) count as <i>not</i> significant.</p>
+  <div style="text-align:right"><button id="refClose">Close</button></div>
+</div></div>
+
+<script>
+(() => {
+  // =================== settings ===================
+  // Shared Chem Games leaderboard (the same web app Relight and Midnight use).
+  const SCORE_URL = 'https://script.google.com/macros/s/AKfycbxdZEGB2vXhb3mDuAtrXzUaPcy4czT4vT9aWwFZEpWwJIgUL3YcemLab1Xt3TIuBY3N/exec';
+  const GAME = 'equilibrium', SAVE_KEY = 'equilibrium_save_v1';
+
+  // =================== course values (OpenStax Chemistry 2e) ===================
+  const CW = 4.184, CICE = 2.09, CSTEAM = 1.86, HFUS = 334, HVAP = 2257;
+  const METALS = { Aluminum: { c: 0.897, col: '#c9ced6' }, Iron: { c: 0.449, col: '#6b6f76' }, Copper: { c: 0.385, col: '#b87333' }, Lead: { c: 0.130, col: '#7d8794' } };
+  const MNAMES = Object.keys(METALS);
+
+  // =================== number helpers ===================
+  const rnd = (a, b, dp) => +(a + Math.random() * (b - a)).toFixed(dp);
+  // pick(): inside a level, prefers choices this browser hasn't seen lately, so replays bring new scenarios
+  let PK = '';
+  const pick = a => {
+    if (!PK) return a[Math.floor(Math.random() * a.length)];
+    const key = PK + '|' + a.length + '|' + String(typeof a[0] === 'object' ? JSON.stringify(a[0]) : a[0]).slice(0, 24);
+    let S = {}; try { S = JSON.parse(localStorage.getItem('equilibrium_seen_v1')) || {}; } catch (e) {}
+    let seen = (S[key] || []).filter(i => i < a.length), fresh = a.map((_, i) => i).filter(i => !seen.includes(i));
+    if (!fresh.length) { seen = []; fresh = a.map((_, i) => i); }
+    const i = fresh[Math.floor(Math.random() * fresh.length)]; seen.push(i); S[key] = seen;
+    try { localStorage.setItem('equilibrium_seen_v1', JSON.stringify(S)); } catch (e) {}
+    return a[i];
+  };
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fix = (v, dp) => +(+v).toFixed(dp);
+  function sfOfStr(s) {
+    s = String(s).trim().replace(/,/g, '').replace(/^[+\-−]/, '');
+    const mant = s.split(/e/i)[0];
+    if (mant.includes('.')) { const d = mant.replace('.', '').replace(/^0+/, ''); return d.length; }
+    return mant.replace(/^0+/, '').replace(/0+$/, '').length;
+  }
+  // datum: a measured value shown to students
+  function D(v, dp) { const s = (+v).toFixed(dp); return { v: +s, s, dp, sf: sfOfStr(s) }; }
+  const mag = v => Math.floor(Math.log10(Math.abs(v)));
+  const lastPlace = (v, sf) => mag(v) - sf + 1;
+  const sfAtPlace = (v, place) => mag(v) - place + 1;
+  const roundSF = (v, sf) => { if (v === 0) return 0; const p = Math.pow(10, lastPlace(v, sf)); return Math.round(v / p) * p; };
+  const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  const supStr = n => String(n).split('').map(ch => SUP[ch]).join('');
+  // format a value to sf significant figures, using scientific notation when needed to show them
+  function fmtSF(v, sf) {
+    if (v === 0) return '0';
+    const neg = v < 0; v = Math.abs(roundSF(v, sf));
+    let e = mag(v); const dp = sf - 1 - e;
+    if (dp >= 0 && e < 4) return (neg ? '−' : '') + v.toFixed(dp);
+    const m = (v / Math.pow(10, e)).toFixed(sf - 1);
+    return (neg ? '−' : '') + m + ' × 10' + supStr(e);
+  }
+  const fmtDP = (v, dp) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(dp);
+  const sgn = s => String(s).replace('-', '−');
+
+  // sum of terms [{v, sf}] using the place rule; returns {v, sf}
+  function sumPlace(terms) {
+    const v = terms.reduce((a, t) => a + t.v, 0);
+    const place = Math.max(...terms.map(t => lastPlace(t.v, t.sf)));
+    return { v, sf: sfAtPlace(v, place) };
+  }
+  const prod = (v, ...sfs) => ({ v, sf: Math.min(...sfs) });
+
+  // temperature -> color (cold blue to hot red)
+  const TSTOPS = [[-20, [47, 126, 216]], [0, [110, 172, 232]], [20, [200, 222, 238]], [45, [240, 170, 95]], [100, [226, 85, 61]]];
+  function tCol(T) {
+    T = Math.max(-20, Math.min(100, T));
+    let i = 0; while (i < TSTOPS.length - 2 && T > TSTOPS[i + 1][0]) i++;
+    const [t0, c0] = TSTOPS[i], [t1, c1] = TSTOPS[i + 1], k = (T - t0) / (t1 - t0);
+    return 'rgb(' + c0.map((c, j) => Math.round(c + (c1[j] - c) * k)).join(',') + ')';
+  }
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  // units
+  const U_Q = [{ u: 'J', f: 1 }, { u: 'kJ', f: 1000 }];
+  const U = u => [{ u, f: 1 }];
+
+  // =================== level generators ===================
+  // each returns { title, prompt, data:[[label, text]], scene, parts:[...], hints:[...], sol }
+  const FLOWPAIRS = [
+    ['a mug of hot cocoa', 78, 'your hands', 33], ['an ice cube', -8, 'a glass of lemonade', 10],
+    ['a cold soda can', 4, 'your hand', 34], ['a hot metal block', 92, 'a cup of cool water', 20],
+    ['a frozen ice pack', -12, 'a sprained ankle', 34], ['a pizza stone', 230, 'pizza dough', 22],
+    ['a cast-iron skillet', 190, 'a raw egg', 7], ['a snowball', -2, 'a bare hand', 33],
+    ['a bowl of hot soup', 70, 'a metal spoon', 22], ['a cold glass of milk', 5, 'the kitchen air', 21],
+    ['a hot-water bottle', 60, 'cold feet', 25], ['a frozen steak', -18, 'the countertop', 21],
+    ['a glass of iced tea', 6, 'a sunny windowsill', 30], ['a soldering iron tip', 350, 'a copper wire', 22],
+    ['a warm bath', 40, 'a rubber duck', 21], ['a popsicle', -10, 'your tongue', 35]];
+  const SCEN = [
+    ['A hand warmer pack heats up in your glove.', 'the pack', 'Exothermic'],
+    ['An instant cold pack gets cold after you squeeze it.', 'the pack', 'Endothermic'],
+    ['An ice cube melts in a drink.', 'the ice', 'Endothermic'],
+    ['Water freezes in an ice-cube tray.', 'the water', 'Exothermic'],
+    ['A hot metal block is dropped into cool water.', 'the metal', 'Exothermic'],
+    ['A hot metal block is dropped into cool water.', 'the water', 'Endothermic'],
+    ['A log burns in a campfire.', 'the log', 'Exothermic'],
+    ['Sweat evaporates from your skin.', 'the sweat', 'Endothermic'],
+    ['Steam condenses on a bathroom mirror.', 'the steam', 'Exothermic'],
+    ['Butter melts in a warm pan.', 'the butter', 'Endothermic'],
+    ['Dew forms on grass overnight.', 'the water vapor', 'Exothermic'],
+    ['Dry ice turns straight into a gas on the lab bench.', 'the dry ice', 'Endothermic'],
+    ['Candle wax hardens as it cools.', 'the wax', 'Exothermic'],
+    ['Rubbing alcohol evaporates from your skin.', 'the alcohol', 'Endothermic'],
+    ['Frost forms on a cold windshield.', 'the water vapor', 'Exothermic'],
+    ['Chocolate melts in your hand.', 'the chocolate', 'Endothermic'],
+    ['A match burns.', 'the match', 'Exothermic'],
+    ['Water boils in a kettle.', 'the water', 'Endothermic']];
+
+  const LEVELS = [
+    // ---------- World 1 · Which Way? ----------
+    { w: 1, name: 'Which Way?', gen() {
+      const [a, ta, b, tb] = pick(FLOWPAIRS);
+      const flip = Math.random() < .5;
+      const L = flip ? [b, tb] : [a, ta], R = flip ? [a, ta] : [b, tb];
+      const dir = L[1] > R[1] ? 'Left → Right' : 'Right → Left';
+      const ask = Math.random() < .5 ? L : R;
+      const hotter = ask[1] > (ask === L ? R : L)[1];
+      return { title: 'Which way does heat flow?', prompt: `${cap(L[0])} (left) touches ${R[0]} (right).`,
+        data: [[cap(L[0]), L[1] + ' °C'], [cap(R[0]), R[1] + ' °C']],
+        scene: { k: 'flow', L, R, dir },
+        parts: [{ kind: 'choice', label: 'Heat flows…', opts: ['Left → Right', 'Right → Left'], ans: dir, why: 'Heat always flows from the hotter object to the colder one.' },
+                { kind: 'choice', label: `For ${ask[0]}, the change is…`, opts: ['Exothermic', 'Endothermic'], ans: hotter ? 'Exothermic' : 'Endothermic', why: 'The object that gives off heat is exothermic. The object that absorbs heat is endothermic.' }],
+        hints: ['Heat flows from hot to cold, never the other way on its own.', 'Exothermic = heat leaves the object. Endothermic = heat enters the object.'],
+        sol: `Heat flows from ${hotter === (ask === L) ? L[0] : R[0]} to the colder object. ${cap(ask[0])} ${hotter ? 'releases' : 'absorbs'} heat, so it is ${hotter ? 'exothermic' : 'endothermic'}.` };
+    } },
+    { w: 1, name: 'Which Way?', gen() {
+      const set = shuffle(SCEN).filter((s, i, arr) => arr.findIndex(x => x[0] === s[0]) === i).slice(0, 4);
+      return { title: 'Exo or endo?', prompt: 'Classify the change for the object named in bold.', data: [], scene: { k: 'cards' },
+        parts: set.map(s => ({ kind: 'choice', label: `${s[0]} <b>(${s[1]})</b>`, opts: ['Exothermic', 'Endothermic'], ans: s[2], why: s[2] === 'Exothermic' ? `${cap(s[1])} gives off heat.` : `${cap(s[1])} absorbs heat.` })),
+        hints: ['Ask: is heat leaving the object in bold (exo) or entering it (endo)?', 'Melting and evaporating need heat to be absorbed. Freezing and condensing release heat.'],
+        sol: set.map(s => `${cap(s[1])}: ${s[2].toLowerCase()}`).join(' · ') };
+    } },
+    { w: 1, name: 'Which Way?', gen() {
+      const parts = ['Two nested foam cups', 'Lid', 'Thermometer', 'Stirrer'], decoys = ['Open glass beaker', 'Metal can', 'Bunsen burner'];
+      return { title: 'Build a calorimeter', prompt: 'Pick every part a simple coffee-cup calorimeter needs, then explain the lid.', data: [], scene: { k: 'build' },
+        parts: [{ kind: 'multi', label: 'Choose all the parts you need:', opts: shuffle(parts.concat(decoys)), ans: parts, why: 'Foam cups insulate, the lid traps heat, the thermometer measures, and the stirrer mixes so the temperature is even. Glass and metal let heat escape; a burner adds heat you can’t measure.' },
+                { kind: 'choice', label: 'The lid’s job:', opts: shuffle(['Keeps heat from escaping to the room', 'Keeps the water from spilling', 'Makes the heat transfer faster', 'Holds the temperature at 0 °C']), ans: 'Keeps heat from escaping to the room', why: 'A calorimeter only works if the heat stays inside it.' }],
+        hints: ['A calorimeter is an insulated container: no heat in or out except what you are measuring.', 'Four parts are needed. Anything that conducts heat away, or adds heat, does not belong.'],
+        sol: 'Two nested foam cups + lid + thermometer + stirrer. The lid keeps heat from escaping.' };
+    } },
+    // ---------- World 2 · Read the Needle ----------
+    { w: 2, name: 'Read the Needle', gen() {
+      const T = rnd(14, 36, 1), lo = Math.floor(T) - 5 - Math.floor(Math.random() * 3);
+      return { title: 'Read the thermometer', prompt: 'Record the temperature. Read to one place past the smallest marking (estimate the last digit).', data: [], scene: { k: 'therm', T, lo },
+        parts: [{ kind: 'num', label: 'Temperature', units: U('°C'), truth: T, prec: { k: 'dp', n: 1 }, tol: { abs: 0.21 }, wrongs: [] }],
+        hints: ['The smallest marks are 1 °C apart, so you can estimate tenths: report one decimal place.', 'If the top of the liquid sits exactly on a line, the tenths digit is 0. Write it anyway (e.g., 24.0).'],
+        sol: `About ${T.toFixed(1)} °C (one estimated decimal place).` };
+    } },
+    { w: 2, name: 'Read the Needle', gen() {
+      const V = rnd(22, 94, 1), lo = Math.floor(V) - 5 - Math.floor(Math.random() * 3);
+      return { title: 'Measure the water', prompt: 'Read the graduated cylinder at the bottom of the meniscus. What mass of water is in it?', data: [['Density of water', '1.00 g/mL']], scene: { k: 'cyl', V, lo },
+        parts: [{ kind: 'num', label: 'Mass of water', units: U('g'), truth: V, prec: { k: 'sf', n: sfOfStr(V.toFixed(1)) }, tol: { abs: 0.21 }, wrongs: [] }],
+        hints: ['Read the bottom of the curved surface (meniscus) to the nearest 0.1 mL.', 'mass = volume × density = (mL)(1.00 g/mL).'],
+        sol: `${V.toFixed(1)} mL × 1.00 g/mL = ${V.toFixed(1)} g` };
+    } },
+    { w: 2, name: 'Read the Needle', gen() {
+      const t = pick(['kJ>J', 'J>kJ', 'kg>g', 'g>kg']);
+      let given, gu, tu, truth, sf;
+      const nz = (a, b, dp) => { let v; do { v = rnd(a, b, dp); } while (String(v.toFixed(dp)).slice(-1) === '0'); return v; };
+      if (t === 'kJ>J') { given = nz(1.001, 9.999, 3).toFixed(3); gu = 'kJ'; tu = 'J'; truth = +given * 1000; }
+      if (t === 'J>kJ') { given = String(Math.round(nz(1001, 9999, 0))); gu = 'J'; tu = 'kJ'; truth = +given / 1000; }
+      if (t === 'kg>g') { given = nz(0.101, 0.999, 3).toFixed(3); gu = 'kg'; tu = 'g'; truth = +given * 1000; }
+      if (t === 'g>kg') { given = String(Math.round(nz(101, 999, 0))); gu = 'g'; tu = 'kg'; truth = +given / 1000; }
+      sf = sfOfStr(given);
+      return { title: 'Convert the units', prompt: `Convert <b>${given} ${gu}</b> to ${tu}. Keep the same number of significant figures.`, data: [['1 kJ', '1000 J'], ['1 kg', '1000 g']], scene: { k: 'convert', from: gu, to: tu },
+        parts: [{ kind: 'num', label: `Value in ${tu}`, units: U(tu), truth, prec: { k: 'sf', n: sf }, tol: { rel: 0.001 }, wrongs: [] }],
+        hints: ['Write the conversion factor so the unit you start with cancels: (1000 J / 1 kJ) or (1 kJ / 1000 J).', 'Exact conversion factors (1000 J = 1 kJ) never limit sig figs. Keep the sig figs of the measurement.'],
+        sol: `${given} ${gu} = ${fmtSF(truth, sf)} ${tu}` };
+    } },
+    // ---------- World 3 · Find q ----------
+    { w: 3, name: 'Find q', gen() {
+      const m = D(Math.random() < .5 ? rnd(50, 99.9, 1) : rnd(100, 250, 1), 1), Ti = D(rnd(15, 24, 1), 1), Tf = D(Ti.v + rnd(2.5, 30, 1), 1);
+      const dT = fix(Tf.v - Ti.v, 1), dTsf = sfOfStr(dT.toFixed(1));
+      const q = prod(m.v * CW * dT, m.sf, 4, dTsf);
+      return { title: 'Heat the water', prompt: 'An electric heater warms the water in a calorimeter. How much heat did the water absorb?', data: [['Mass of water', m.s + ' g'], ['Starting temperature', Ti.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', heater: true, from: Ti.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'q for the water', units: U_Q, truth: q.v, prec: { k: 'sf', n: q.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: m.v * CW * Tf.v, msg: 'It looks like you used the final temperature instead of ΔT. ΔT = T<sub>final</sub> − T<sub>initial</sub>.' },
+                   { v: m.v * CW * Ti.v, msg: 'It looks like you used the starting temperature instead of ΔT.' },
+                   { v: m.v * dT, msg: 'Close, but you left out the specific heat of water (4.184 J/g·°C).' }] }],
+        hints: ['q = m × c × ΔT, with c = 4.184 J/g·°C for water.', `ΔT = T<sub>final</sub> − T<sub>initial</sub>. Count sig figs at each step: ΔT here has ${dTsf} sig fig${dTsf > 1 ? 's' : ''}.`],
+        sol: `q = (${m.s} g)(4.184 J/g·°C)(${dT.toFixed(1)} °C) = ${fmtSF(q.v, q.sf)} J · ${q.sf} sig figs (limited by ${q.sf === dTsf ? 'ΔT' : 'the mass'})` };
+    } },
+    { w: 3, name: 'Find q', gen() {
+      const name = pick(MNAMES), c = METALS[name].c;
+      const m = D(rnd(25, 160, 1), 1), Ti = D(rnd(70, 98, 1), 1), Tf = D(rnd(22, 40, 1), 1);
+      const dT = fix(Tf.v - Ti.v, 1), dTsf = sfOfStr(Math.abs(dT).toFixed(1));
+      const q = prod(m.v * c * dT, m.sf, 3, dTsf);
+      return { title: 'Cool the metal', prompt: `A hot ${name.toLowerCase()} block cools on the lab bench. Find q for the block (include the sign).`, data: [['Metal', name], ['Mass', m.s + ' g'], ['Starting temperature', Ti.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'block', metal: name, from: Ti.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'q for the block', units: U_Q, truth: q.v, prec: { k: 'sf', n: q.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: m.v * CW * dT, msg: `You used water’s specific heat. Use ${name.toLowerCase()}’s: ${c} J/g·°C (Reference).` }] }],
+        hints: [`q = m × c × ΔT with c for ${name.toLowerCase()} (open Reference).`, 'The block loses heat, so ΔT is negative and q is negative.'],
+        sol: `q = (${m.s} g)(${c} J/g·°C)(${sgn(dT.toFixed(1))} °C) = ${fmtSF(q.v, q.sf)} J` };
+    } },
+    { w: 3, name: 'Find q', gen() {
+      const m = D(rnd(80, 250, 1), 1), Ti = D(rnd(15, 25, 1), 1), qsf = pick([3, 4]);
+      const qv = roundSF(m.v * CW * rnd(4, 25, 2), qsf), qs = fmtSF(qv, qsf);
+      const dT = qv / (m.v * CW), Tf = Ti.v + dT;
+      return { title: 'Where will it land?', prompt: 'The water absorbs the heat shown. What is its final temperature?', data: [['Heat absorbed', qs + ' J'], ['Mass of water', m.s + ' g'], ['Starting temperature', Ti.s + ' °C']],
+        scene: { k: 'cal', heater: true, from: Ti.v, to: Tf },
+        parts: [{ kind: 'num', label: 'Final temperature', units: U('°C'), truth: Tf, prec: { k: 'dp', n: 1 }, tol: { abs: 0.15 },
+          wrongs: [{ v: dT, msg: 'That’s ΔT. Add it to the starting temperature to get the final temperature.' }, { v: Ti.v - dT, msg: 'The water absorbs heat, so it gets warmer: add ΔT.' }] }],
+        hints: ['Rearrange q = mcΔT to ΔT = q ÷ (m × c).', 'T<sub>final</sub> = T<sub>initial</sub> + ΔT. Adding to a temperature read to 0.1 °C limits your answer to one decimal place.'],
+        sol: `ΔT = ${qs} J ÷ ((${m.s} g)(4.184 J/g·°C)) = ${dT.toFixed(2)} °C → T<sub>final</sub> = ${Ti.s} + ${dT.toFixed(2)} = ${Tf.toFixed(1)} °C` };
+    } },
+    { w: 3, name: 'Find q', gen() {
+      const Ti = D(rnd(15, 24, 1), 1), Tf = D(Ti.v + rnd(4, 30, 1), 1);
+      const dT = fix(Tf.v - Ti.v, 1), dTsf = sfOfStr(dT.toFixed(1));
+      const qk = roundSF(rnd(60, 300, 1) * CW * dT / 1000, 3), qs = fmtSF(qk, 3);
+      const m = prod(qk * 1000 / (CW * dT), 3, 4, dTsf);
+      return { title: 'How much water?', prompt: 'A heater adds the energy shown, and the water warms as listed. What mass of water is in the calorimeter?', data: [['Heat absorbed', qs + ' kJ'], ['Starting temperature', Ti.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', heater: true, from: Ti.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'Mass of water', units: U('g'), truth: m.v, prec: { k: 'sf', n: m.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: m.v / 1000, msg: 'Looks like q stayed in kJ. Convert to joules first (× 1000) so the units match 4.184 J/g·°C.' },
+                   { v: qk * 1000 / (CW * Tf.v), msg: 'It looks like you used the final temperature instead of ΔT.' }] }],
+        hints: ['Rearrange q = mcΔT to m = q ÷ (c × ΔT).', 'c is in J/g·°C, so q must be in joules.'],
+        sol: `m = (${qs} × 1000 J) ÷ ((4.184 J/g·°C)(${dT.toFixed(1)} °C)) = ${fmtSF(m.v, m.sf)} g` };
+    } },
+    // ---------- World 4 · The Drop ----------
+    { w: 4, name: 'The Drop', gen() {
+      const name = pick(MNAMES), c = METALS[name].c;
+      const mm = D(rnd(30, 120, 1), 1), Tm = D(rnd(85, 99, 1), 1), mw = D(rnd(60, 150, 1), 1), Tw = D(rnd(18, 24, 1), 1);
+      const Tf = (mm.v * c * Tm.v + mw.v * CW * Tw.v) / (mm.v * c + mw.v * CW);
+      return { title: 'Predict the drop', prompt: `A hot ${name.toLowerCase()} block is dropped into the calorimeter. Predict the final temperature. Report it to 0.1 °C, like the thermometer.`,
+        data: [['Metal', name], ['Mass of metal', mm.s + ' g'], ['Metal starts at', Tm.s + ' °C'], ['Mass of water', mw.s + ' g'], ['Water starts at', Tw.s + ' °C']],
+        scene: { k: 'cal', block: name, bT: Tm.v, from: Tw.v, to: Tf },
+        parts: [{ kind: 'num', label: 'Final temperature', units: U('°C'), truth: Tf, prec: { k: 'dp', n: 1 }, tol: { abs: 0.15 },
+          wrongs: [{ v: (Tm.v + Tw.v) / 2, msg: 'You averaged the two temperatures. Mass and specific heat decide where it settles: heat lost by metal = heat gained by water.' },
+                   { v: (mm.v * Tm.v + mw.v * Tw.v) / (mm.v + mw.v), msg: 'You weighted by mass only. Specific heat matters too: water resists temperature change far more than metal.' }] }],
+        hints: ['Heat lost by metal = heat gained by water: m<sub>metal</sub>c<sub>metal</sub>(T<sub>metal</sub> − T<sub>f</sub>) = m<sub>water</sub>c<sub>water</sub>(T<sub>f</sub> − T<sub>water</sub>).', 'Collect the T<sub>f</sub> terms on one side: T<sub>f</sub> = (m<sub>m</sub>c<sub>m</sub>T<sub>m</sub> + m<sub>w</sub>c<sub>w</sub>T<sub>w</sub>) ÷ (m<sub>m</sub>c<sub>m</sub> + m<sub>w</sub>c<sub>w</sub>).'],
+        sol: `T<sub>f</sub> = ((${mm.s})(${c})(${Tm.s}) + (${mw.s})(4.184)(${Tw.s})) ÷ ((${mm.s})(${c}) + (${mw.s})(4.184)) = ${Tf.toFixed(1)} °C` };
+    } },
+    { w: 4, name: 'The Drop', gen() {
+      let o; do { o = dropData(0); } while (o.dTw.v < 2.0);
+      const { mm, Tm, mw, Tw, Tf, dTw, dTm } = o;
+      const cv = prod(mw.v * CW * dTw.v / (mm.v * dTm.v), mw.sf, 4, dTw.sf, mm.sf, dTm.sf);
+      return { title: 'Measure a specific heat', prompt: 'A hot metal sample is dropped into the calorimeter. Use the data to calculate the metal’s specific heat.',
+        data: [['Mass of metal', mm.s + ' g'], ['Metal starts at', Tm.s + ' °C'], ['Mass of water', mw.s + ' g'], ['Water starts at', Tw.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', block: '?', bT: Tm.v, from: Tw.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'Specific heat of the metal', units: U('J/g·°C'), truth: cv.v, prec: { k: 'sf', n: cv.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: mw.v * CW * dTw.v / (mm.v * Tm.v), msg: 'For the metal, use its temperature change (T<sub>metal</sub> − T<sub>final</sub>), not its starting temperature.' },
+                   { v: mm.v * CW * dTw.v / (mw.v * dTm.v), msg: 'The masses are swapped: the water’s mass goes with the water’s temperature change.' }] }],
+        hints: ['Heat gained by water = heat lost by metal. First find q for the water with q = mcΔT.', 'Then c<sub>metal</sub> = q ÷ (m<sub>metal</sub> × ΔT<sub>metal</sub>). Report it as a positive number.'],
+        sol: `q<sub>water</sub> = (${mw.s})(4.184)(${dTw.s}) J → c = q ÷ ((${mm.s} g)(${dTm.s} °C)) = ${fmtSF(cv.v, cv.sf)} J/g·°C` };
+    } },
+    { w: 4, name: 'The Drop', gen() {
+      let o; do { o = dropData(rnd(0.02, 0.04, 3)); } while (o.dTw.v < 3.0);
+      const { mm, Tm, mw, Tw, Tf, dTw, dTm } = o;
+      const cExp = mw.v * CW * dTw.v / (mm.v * dTm.v);
+      const ans = MNAMES.slice().sort((a, b) => Math.abs(METALS[a].c - cExp) / METALS[a].c - Math.abs(METALS[b].c - cExp) / METALS[b].c)[0];
+      return { title: 'Identify the metal', prompt: 'A shiny unknown metal goes into the calorimeter. Real calorimeters leak a little heat, so expect your value to be close, not exact. Which metal is it?',
+        data: [['Mass of metal', mm.s + ' g'], ['Metal starts at', Tm.s + ' °C'], ['Mass of water', mw.s + ' g'], ['Water starts at', Tw.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', block: '?', bT: Tm.v, from: Tw.v, to: Tf.v },
+        parts: [{ kind: 'choice', label: 'The metal is…', opts: MNAMES.map(n => n), ans, why: `The experimental specific heat is ${cExp.toFixed(3)} J/g·°C, closest to ${ans.toLowerCase()} (${METALS[ans].c}).` }],
+        hints: ['Calculate the specific heat first (the same method as the last level).', 'Compare your value to the Reference table and pick the closest. Heat loss makes experimental values come out a little low.'],
+        sol: `c ≈ ${cExp.toFixed(3)} J/g·°C → ${ans} (${METALS[ans].c} J/g·°C)` };
+    } },
+    { w: 4, name: 'The Drop', gen() {
+      let name, c, Tm, mw, Tw, Tt, mm;
+      do {
+        name = pick(MNAMES); c = METALS[name].c; Tm = D(rnd(90, 99, 1), 1); mw = D(rnd(80, 200, 1), 1); Tw = D(rnd(18, 23, 1), 1); Tt = D(Tw.v + rnd(2, 8, 1), 1);
+        mm = mw.v * CW * (Tt.v - Tw.v) / (c * (Tm.v - Tt.v));
+      } while (mm < 15 || mm > 450);
+      const dTw = fix(Tt.v - Tw.v, 1), dTm = fix(Tm.v - Tt.v, 1);
+      const m = prod(mm, mw.sf, 4, sfOfStr(dTw.toFixed(1)), 3, sfOfStr(dTm.toFixed(1)));
+      return { title: 'Hit the target', prompt: `What mass of ${name.toLowerCase()} will bring the water to exactly the target temperature? Lock it in and watch where it lands.`,
+        data: [['Metal', name], ['Metal starts at', Tm.s + ' °C'], ['Mass of water', mw.s + ' g'], ['Water starts at', Tw.s + ' °C'], ['🎯 Target', Tt.s + ' °C']],
+        scene: { k: 'cal', block: name, bT: Tm.v, from: Tw.v, to: Tt.v, target: Tt.v, mw: mw.v, c },
+        parts: [{ kind: 'num', label: `Mass of ${name.toLowerCase()}`, units: U('g'), truth: m.v, prec: { k: 'sf', n: m.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: mw.v * c * dTw / (CW * dTm), msg: 'The specific heats are swapped: water’s c goes with the water.' },
+                   { v: mw.v * CW * dTw / (c * Tm.v), msg: 'Use the metal’s temperature change (T<sub>metal</sub> − T<sub>target</sub>), not its starting temperature.' }] }],
+        hints: ['Heat gained by water (to reach the target) = heat lost by metal (cooling to the target).', 'm<sub>metal</sub> = m<sub>w</sub>c<sub>w</sub>(T<sub>target</sub> − T<sub>w</sub>) ÷ (c<sub>metal</sub>(T<sub>metal</sub> − T<sub>target</sub>)).'],
+        sol: `m = (${mw.s})(4.184)(${dTw.toFixed(1)}) ÷ ((${c})(${dTm.toFixed(1)})) = ${fmtSF(m.v, m.sf)} g` };
+    } },
+    // ---------- World 5 · Melt ----------
+    { w: 5, name: 'Melt', gen() {
+      const o = meltData(), { mi, mw, Tw, Tf } = o;
+      const dT = fix(Tf.v - Tw.v, 1), dTsf = sfOfStr(Math.abs(dT).toFixed(1));
+      const q = prod(mw.v * CW * dT, mw.sf, 4, dTsf);
+      return { title: 'The heat that melted the ice', prompt: 'Ice at 0.0 °C is added to warm water. Watch the needle stall while the ice melts. Find q for the warm water (include the sign).',
+        data: [['Mass of ice (0.0 °C)', mi.s + ' g'], ['Mass of warm water', mw.s + ' g'], ['Warm water starts at', Tw.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', ice: 3, from: Tw.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'q for the warm water', units: U_Q, truth: q.v, prec: { k: 'sf', n: q.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: mw.v * CW * Tf.v, msg: 'Use the warm water’s temperature change (T<sub>final</sub> − T<sub>initial</sub>), not the final temperature alone.' }] }],
+        hints: ['Only the warm water’s data go in this one: q = m<sub>water</sub> × 4.184 × ΔT.', 'The warm water cools down, so its q is negative.'],
+        sol: `q = (${mw.s} g)(4.184 J/g·°C)(${sgn(dT.toFixed(1))} °C) = ${fmtSF(q.v, q.sf)} J` };
+    } },
+    { w: 5, name: 'Melt', gen() {
+      const o = meltData(), { mi, mw, Tw, Tf } = o;
+      const dTw = fix(Tw.v - Tf.v, 1);
+      const A = prod(mw.v * CW * dTw, mw.sf, 4, sfOfStr(dTw.toFixed(1)));
+      const B = prod(mi.v * CW * Tf.v, mi.sf, 4, Tf.sf);
+      const diff = sumPlace([A, { v: -B.v, sf: B.sf }]);
+      const H = prod(diff.v / mi.v, diff.sf, mi.sf);
+      return { title: 'Measure the heat of fusion', prompt: 'Same setup as Lab #3: ice at 0.0 °C melts in warm water. Calculate the heat of fusion of ice in J/g. Remember the melted ice also warms up, from 0.0 °C to the final temperature.',
+        data: [['Mass of ice (0.0 °C)', mi.s + ' g'], ['Mass of warm water', mw.s + ' g'], ['Warm water starts at', Tw.s + ' °C'], ['Final temperature', Tf.s + ' °C']],
+        scene: { k: 'cal', ice: 3, from: Tw.v, to: Tf.v },
+        parts: [{ kind: 'num', label: 'Heat of fusion', units: U('J/g'), truth: H.v, prec: { k: 'sf', n: H.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: A.v / mi.v, msg: 'You gave all the water’s heat to melting. Some of it warmed the melted ice from 0.0 °C to the final temperature: subtract that first.' },
+                   { v: diff.v / mw.v, msg: 'Divide by the mass of the ice that melted, not the mass of the warm water.' },
+                   { v: A.v / mw.v, msg: 'Divide by the mass of ice, and subtract the heat that warmed the melted ice.' }] }],
+        hints: ['Heat lost by warm water = heat to melt the ice + heat to warm the melted ice from 0.0 °C to T<sub>final</sub>.', 'ΔH<sub>fus</sub> = (q<sub>warm water</sub> − m<sub>ice</sub>(4.184)(T<sub>final</sub> − 0.0)) ÷ m<sub>ice</sub>. Subtraction sets the sig figs of the top line.'],
+        sol: `(${fmtSF(A.v, A.sf)} J − ${fmtSF(B.v, B.sf)} J) ÷ ${mi.s} g = ${fmtSF(H.v, H.sf)} J/g` };
+    } },
+    { w: 5, name: 'Melt', gen() {
+      const allMelt = Math.random() < .5;
+      let mi, mw, Tw, avail, need;
+      do { mi = D(rnd(20, 120, 1), 1); mw = D(rnd(100, 250, 1), 1); Tw = D(rnd(15, 45, 1), 1); avail = mw.v * CW * Tw.v; need = mi.v * HFUS; }
+      while (allMelt ? avail < need * 1.25 : avail > need * 0.8);
+      let part;
+      if (allMelt) {
+        const Tf = (avail - need) / (CW * (mw.v + mi.v));
+        part = { kind: 'num', label: 'If yes: final temperature (°C) · If no: mass of ice that melts (g)', units: [{ u: '°C', f: 1, truth: Tf, prec: { k: 'dp', n: 1 }, tol: { abs: 0.15 } }, { u: 'g', f: 1, bad: 'All the ice melts here, so report the final temperature in °C.' }],
+          truth: Tf, prec: { k: 'dp', n: 1 }, tol: { abs: 0.15 },
+          wrongs: [{ v: mw.v * Tw.v / (mw.v + mi.v), msg: 'You mixed the ice in as if it were 0 °C water. Melting it uses 334 J/g before it can warm up.' },
+                   { v: (avail - need) / (CW * mw.v), msg: 'After the ice melts, its water warms up too: divide by the total mass of water (warm water + melted ice).' }] };
+        part.sol = `Heat available to cool the water to 0.0 °C: ${fmtSF(avail, 4)} J > heat to melt the ice: ${fmtSF(need, 3)} J. All melts. T<sub>f</sub> = (${fmtSF(avail, 4)} − ${fmtSF(need, 3)}) ÷ (4.184 × (${mw.s} + ${mi.s})) = ${Tf.toFixed(1)} °C`;
+      } else {
+        const melted = prod(avail / HFUS, mw.sf, 4, Tw.sf, 3);
+        part = { kind: 'num', label: 'If yes: final temperature (°C) · If no: mass of ice that melts (g)', units: [{ u: '°C', f: 1, bad: 'Not all the ice melts, so the mixture stays at 0.0 °C. Report the mass of ice that melts, in grams.' }, { u: 'g', f: 1, truth: melted.v, prec: { k: 'sf', n: melted.sf }, tol: { rel: 0.01 } }],
+          truth: melted.v, prec: { k: 'sf', n: melted.sf }, tol: { rel: 0.01 }, wrongs: [] };
+        part.sol = `Cooling the water to 0.0 °C releases (${mw.s})(4.184)(${Tw.s}) = ${fmtSF(avail, melted.sf)} J, less than the ${fmtSF(need, 3)} J needed. Mass melted = ${fmtSF(avail, melted.sf)} J ÷ 334 J/g = ${fmtSF(melted.v, melted.sf)} g`;
+      }
+      return { title: 'Will it all melt?', prompt: 'Ice at 0.0 °C is dropped into the water. Does all of it melt?',
+        data: [['Mass of ice (0.0 °C)', mi.s + ' g'], ['Mass of water', mw.s + ' g'], ['Water starts at', Tw.s + ' °C']],
+        scene: { k: 'cal', ice: allMelt ? 3 : 4, keep: !allMelt, from: Tw.v, to: allMelt ? part.truth : 0 },
+        parts: [{ kind: 'choice', label: 'Does all the ice melt?', opts: ['Yes', 'No'], ans: allMelt ? 'Yes' : 'No', why: 'Compare the heat the water can give up cooling to 0.0 °C with the heat needed to melt all the ice (m × 334 J/g).' }, part],
+        hints: ['Heat the water can give before it hits 0.0 °C: m<sub>water</sub> × 4.184 × (T<sub>water</sub> − 0.0).', 'Heat needed to melt all the ice: m<sub>ice</sub> × 334 J/g. Whichever is smaller wins.'],
+        sol: part.sol };
+    } },
+    // ---------- World 6 · The Curve ----------
+    { w: 6, name: 'The Curve', gen() {
+      const SEG = ['A', 'B', 'C', 'D', 'E'], EQ = ['q = m·c<sub>ice</sub>·ΔT', 'q = m·ΔH<sub>fus</sub>', 'q = m·c<sub>water</sub>·ΔT', 'q = m·ΔH<sub>vap</sub>', 'q = m·c<sub>steam</sub>·ΔT'];
+      const [i, j] = shuffle([0, 1, 2, 3, 4]).slice(0, 2).sort();
+      return { title: 'Read the heating curve', prompt: 'Water is heated from ice to steam at a steady rate. Which equation gives the heat for each highlighted segment?', data: [], scene: { k: 'curve', hi: [i, j] },
+        parts: [i, j].map(s => ({ kind: 'choice', label: `Segment ${SEG[s]}`, opts: EQ, ans: EQ[s], why: s % 2 ? 'Flat segments are phase changes: the temperature holds steady, so use q = mΔH.' : 'Sloped segments change temperature within one phase, so use q = mcΔT with that phase’s c.' })),
+        hints: ['Flat = phase change (q = mΔH). Sloped = temperature change (q = mcΔT).', 'Each phase has its own specific heat: ice, liquid water and steam all differ.'],
+        sol: `Segment ${SEG[i]}: ${EQ[i]} · Segment ${SEG[j]}: ${EQ[j]}` };
+    } },
+    { w: 6, name: 'The Curve', gen() {
+      const m = D(rnd(20, 80, 1), 1), T = D(rnd(20, 80, 1), 1);
+      const q1 = prod(m.v * HFUS, m.sf, 3), q2 = prod(m.v * CW * T.v, m.sf, 4, T.sf), tot = sumPlace([q1, q2]);
+      return { title: 'Melt, then warm', prompt: `How much heat turns ${m.s} g of ice at 0.0 °C into liquid water at ${T.s} °C?`,
+        data: [['Mass', m.s + ' g'], ['Start', 'ice, 0.0 °C'], ['End', 'water, ' + T.s + ' °C']], scene: { k: 'curve', hi: [1, 2], fill: [1, 2] },
+        parts: [{ kind: 'num', label: 'Total heat', units: U_Q, truth: tot.v, prec: { k: 'sf', n: tot.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: q1.v, msg: 'That’s only the melting step. The melted water still has to warm up.' }, { v: q2.v, msg: 'That’s only the warming step. The ice has to melt first (334 J/g).' },
+                   { v: q1.v + m.v * CICE * T.v, msg: 'After melting it’s liquid water: use 4.184 J/g·°C, not ice’s specific heat.' }] }],
+        hints: ['Two steps: melt (q = m × 334 J/g), then warm the liquid (q = m × 4.184 × ΔT).', 'Add the two heats. When adding, the answer keeps the place value of the least precise term.'],
+        sol: `${fmtSF(q1.v, q1.sf)} J + ${fmtSF(q2.v, q2.sf)} J = ${fmtSF(tot.v, tot.sf)} J` };
+    } },
+    { w: 6, name: 'The Curve', gen() {
+      const steam = Math.random() < .5;
+      const m = D(rnd(15, 60, 1), 1), Ti = D(-rnd(steam ? 12 : 5, 30, 1), 1), Tf = D(steam ? rnd(105, 130, 1) : rnd(20, 70, 1), 1);
+      const segs = [{ n: 'warming the ice', t: prod(m.v * CICE * (0 - Ti.v), m.sf, 3, Ti.sf) }, { n: 'melting', t: prod(m.v * HFUS, m.sf, 3) }];
+      if (steam) segs.push({ n: 'warming the water', t: prod(m.v * CW * 100, m.sf, 4, 4) }, { n: 'boiling', t: prod(m.v * HVAP, m.sf, 4) }, { n: 'warming the steam', t: prod(m.v * CSTEAM * (Tf.v - 100), m.sf, 3, sfOfStr((Tf.v - 100).toFixed(1))) });
+      else segs.push({ n: 'warming the water', t: prod(m.v * CW * Tf.v, m.sf, 4, Tf.sf) });
+      const tot = sumPlace(segs.map(s => s.t));
+      return { title: 'The whole curve', prompt: `How much heat turns ${m.s} g of ice at ${sgn(Ti.s)} °C into ${steam ? 'steam' : 'liquid water'} at ${Tf.s} °C?`,
+        data: [['Mass', m.s + ' g'], ['Start', 'ice, ' + sgn(Ti.s) + ' °C'], ['End', (steam ? 'steam, ' : 'water, ') + Tf.s + ' °C']], scene: { k: 'curve', hi: steam ? [0, 1, 2, 3, 4] : [0, 1, 2], fill: steam ? [0, 1, 2, 3, 4] : [0, 1, 2] },
+        parts: [{ kind: 'num', label: 'Total heat', units: U_Q, truth: tot.v, prec: { k: 'sf', n: tot.sf }, tol: { rel: 0.004 }, gap: 0.003,
+          wrongs: segs.map(s => ({ v: tot.v - s.t.v, msg: `You left out ${s.n}. Every segment of the curve between start and end needs its own q.` })) }],
+        hints: [`List the segments in order: ${segs.map(s => s.n).join(' → ')}.`, 'Use c = 2.09 for ice, 4.184 for water, 1.86 for steam; 334 J/g to melt, 2257 J/g to boil. Then add them.'],
+        sol: segs.map(s => `${s.n}: ${fmtSF(s.t.v, s.t.sf)} J`).join(' + ') + ` = ${fmtSF(tot.v, tot.sf)} J` };
+    } },
+    // ---------- Boss ----------
+    { w: 7, name: 'Boss', gen() {
+      let name, mm, Tm, melt;
+      do { name = pick(MNAMES); mm = D(rnd(60, 200, 1), 1); Tm = D(rnd(90, 99, 1), 1); melt = D(mm.v * METALS[name].c * Tm.v / HFUS, 1); } while (melt.v < 4);
+      const shell = D(rnd(400, 900, 1), 1);
+      const q = prod(melt.v * HFUS, melt.sf, 3);
+      const cExp = q.v / (mm.v * Tm.v);
+      const ans = MNAMES.slice().sort((a, b) => Math.abs(METALS[a].c - cExp) - Math.abs(METALS[b].c - cExp))[0];
+      return { title: 'Boss · Lavoisier’s ice calorimeter', prompt: 'In 1782, Lavoisier and Laplace measured heat by how much ice it melts. A hot unknown metal sits inside a shell of ice at 0.0 °C. The metal cools to 0.0 °C, and the meltwater drains out and is weighed.',
+        data: [['Mass of metal', mm.s + ' g'], ['Metal starts at', Tm.s + ' °C'], ['Ice in the shell (0.0 °C)', shell.s + ' g'], ['Meltwater collected', melt.s + ' g']],
+        scene: { k: 'icecal', melt: melt.v },
+        parts: [{ kind: 'num', label: 'Heat the metal released into the ice', units: U_Q, truth: q.v, prec: { k: 'sf', n: q.sf }, tol: { rel: 0.01 },
+          wrongs: [{ v: shell.v * HFUS, msg: 'Only the ice that melted absorbed the heat. Use the meltwater mass, not the whole shell.' }, { v: melt.v * CW * Tm.v, msg: 'The ice doesn’t warm up, it melts: use q = m × 334 J/g.' }] },
+                { kind: 'choice', label: 'The metal is…', opts: MNAMES.slice(), ans, why: `c = q ÷ (m × ΔT) = ${cExp.toFixed(3)} J/g·°C, closest to ${ans.toLowerCase()}.` }],
+        hints: ['Heat absorbed by the ice = (mass melted) × 334 J/g. That equals the heat the metal released.', 'Then c<sub>metal</sub> = q ÷ (m<sub>metal</sub> × (T<sub>metal</sub> − 0.0 °C)). Compare with the Reference table.'],
+        sol: `q = (${melt.s} g)(334 J/g) = ${fmtSF(q.v, q.sf)} J → c = ${fmtSF(q.v, q.sf)} ÷ ((${mm.s})(${Tm.s})) = ${cExp.toFixed(3)} J/g·°C → ${ans}` };
+    } }
+  ];
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function dropData(loss) {
+    const name = pick(MNAMES), c = METALS[name].c;
+    const mm = D(rnd(40, 150, 1), 1), Tm = D(rnd(90, 99, 1), 1), mw = D(rnd(50, 150, 1), 1), Tw = D(rnd(18, 24, 1), 1);
+    const Tf0 = (mm.v * c * Tm.v * (1 - loss) + mw.v * CW * Tw.v) / (mm.v * c * (1 - loss) + mw.v * CW);
+    const Tf = D(Tf0, 1);
+    const dTw = D(Tf.v - Tw.v, 1), dTm = D(Tm.v - Tf.v, 1);
+    return { name, mm, Tm, mw, Tw, Tf, dTw, dTm };
+  }
+  function meltData() {
+    let mi, mw, Tw, Tf;
+    do { mi = D(rnd(15, 40, 1), 1); mw = D(rnd(150, 250, 1), 1); Tw = D(rnd(40, 60, 1), 1); Tf = D((mw.v * CW * Tw.v - mi.v * HFUS) / (CW * (mw.v + mi.v)), 1); } while (Tf.v < 8);
+    return { mi, mw, Tw, Tf };
+  }
+  const WORLDNAMES = ['', 'Which Way?', 'Read the Needle', 'Find q', 'The Drop', 'Melt', 'The Curve', 'Boss'];
+
+  // =================== state ===================
+  const state = { att: null, paused: false, who: '', t0: 0, idx: 0, q: null, tries: 0, hintN: 0, perfects: 0, attempts: 0, res: [], busy: false, done: false, leader: null, lb: null, secs: 0, active: 0 };
+
+  // =================== save + active-time clock ===================
+  // Saves after every answer, hint and level change, so reloading never resets a level's first-try chance.
+  function save(nextIdx) {
+    try {
+      const cleared = nextIdx != null;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ who: state.who, idx: cleared ? nextIdx : state.idx, tries: cleared ? 0 : state.tries, hintN: cleared ? 0 : state.hintN,
+        perfects: state.perfects, attempts: state.attempts, res: state.res, active: state.active, att: state.att, ver: 1 }));
+    } catch (e) {}
+  }
+  function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.ver === 1 && d.who ? d : null; } catch (e) { return null; } }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  let lastAct = Date.now();
+  ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+  setInterval(() => {
+    const playing = state.t0 && !state.done && !document.getElementById('game').classList.contains('hidden');
+    if (playing && !state.paused && document.visibilityState === 'visible' && Date.now() - lastAct < 120000) { state.active++; if (state.active % 15 === 0) save(); }
+  }, 1000);
+
+  // =================== scenes (SVG) ===================
+  const svg = document.getElementById('svg');
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || svg).appendChild(e); return e; }
+  function txt(x, y, s, attrs = {}, parent) { return el('text', Object.assign({ x, y, 'font-size': 13, fill: '#1d2a3a' }, attrs), parent, s); }
+  function tween(ms, fn) { if (window.__fast) ms = 1; return new Promise(res => { const t0 = performance.now(); (function f(now) { const k = Math.min(1, (now - t0) / ms); fn(k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, k); if (k < 1) requestAnimationFrame(f); else res(); })(t0); }); }
+  const wait = ms => new Promise(r => setTimeout(r, window.__fast ? 1 : ms));
+  let anim = null;
+
+  function drawScene(sc) {
+    svg.innerHTML = ''; anim = null;
+    el('rect', { x: 0, y: 0, width: 400, height: 360, fill: '#fbfaf7', rx: 8 });
+    const k = sc.k;
+    if (k === 'cal') drawCal(sc);
+    else if (k === 'block') drawBlock(sc);
+    else if (k === 'flow') drawFlow(sc);
+    else if (k === 'cards') drawCards();
+    else if (k === 'build') drawBuild();
+    else if (k === 'therm') drawGauge(sc.T, sc.lo, 'therm');
+    else if (k === 'cyl') drawGauge(sc.V, sc.lo, 'cyl');
+    else if (k === 'convert') drawConvert(sc);
+    else if (k === 'curve') drawCurve(sc);
+    else if (k === 'icecal') drawIceCal(sc);
+  }
+  function readout(x, y, val, unit) {
+    const g = el('g', {});
+    el('rect', { x: x - 58, y: y - 22, width: 116, height: 32, rx: 6, fill: '#1d2a3a' }, g);
+    const t = txt(x, y, val, { 'text-anchor': 'middle', 'font-size': 19, fill: '#9ff0b8', 'font-family': 'ui-monospace, Menlo, monospace' }, g);
+    txt(x + 50, y, unit, { 'text-anchor': 'end', 'font-size': 11, fill: '#9ff0b8' }, g);
+    return t;
+  }
+  function drawCal(sc) {
+    txt(14, 22, 'COFFEE-CUP CALORIMETER', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    // cup
+    el('path', { d: 'M112 140 L128 330 L272 330 L288 140 Z', fill: '#ffffff', stroke: '#9aa6b2', 'stroke-width': 3 });
+    el('path', { d: 'M120 140 L135 322 L265 322 L280 140', fill: 'none', stroke: '#d6dbe0', 'stroke-width': 2 });
+    const water = el('path', { d: 'M121 175 L135 322 L265 322 L279 175 Z', fill: tCol(sc.from), opacity: .55 });
+    // lid + probe + stirrer
+    el('rect', { x: 104, y: 128, width: 192, height: 12, rx: 4, fill: '#e6e1d6', stroke: '#9aa6b2' });
+    el('line', { x1: 240, y1: 72, x2: 240, y2: 300, stroke: '#5f6b7a', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    el('line', { x1: 160, y1: 96, x2: 160, y2: 300, stroke: '#b9c6d3', 'stroke-width': 3 });
+    el('line', { x1: 146, y1: 300, x2: 174, y2: 300, stroke: '#b9c6d3', 'stroke-width': 3 });
+    const rd = readout(240, 56, sc.from.toFixed(1), '°C');
+    let heater = null, block = null, ices = [], targetLine = null;
+    if (sc.heater) heater = el('path', { d: 'M190 300 q8 -12 16 0 q8 12 16 0 q8 -12 16 0', fill: 'none', stroke: '#e2553d', 'stroke-width': 4, opacity: .35 });
+    if (sc.block) {
+      const col = sc.block === '?' ? '#a9b4c0' : METALS[sc.block].col;
+      block = el('g', { transform: 'translate(176,60)' });
+      el('line', { x1: 0, y1: -60, x2: 0, y2: 0, stroke: '#9aa6b2', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, block);
+      const r = el('rect', { x: -24, y: 0, width: 48, height: 40, rx: 5, fill: col, stroke: tCol(sc.bT), 'stroke-width': 4 }, block);
+      txt(0, 25, sc.block === '?' ? '?' : sc.block.slice(0, 2), { 'text-anchor': 'middle', 'font-size': 13, fill: '#1d2a3a', 'font-weight': 700 }, block);
+      block.rect = r;
+    }
+    if (sc.ice) for (let i = 0; i < sc.ice; i++) ices.push(el('rect', { x: 140 + i * 30, y: 168 + (i % 2) * 8, width: 22, height: 22, rx: 4, fill: '#dff1ff', stroke: '#8cc4ef', 'stroke-width': 2 }));
+    if (sc.target != null) { targetLine = txt(300, 200, '🎯 ' + sc.target.toFixed(1) + ' °C', { 'font-size': 14, fill: '#9a6a00', 'font-weight': 700 }); }
+    anim = async (ctx) => {
+      if (block) { await tween(700, k => block.setAttribute('transform', `translate(176,${60 + 200 * k})`)); }
+      if (heater) heater.setAttribute('opacity', 1);
+      let to = sc.to;
+      if (sc.target != null && ctx && ctx.studentMass > 0) to = (ctx.studentMass * sc.c * sc.bT + sc.mw * CW * sc.from) / (ctx.studentMass * sc.c + sc.mw * CW);
+      if (ices.length) {
+        const stallT = sc.keep ? 0 : Math.max(sc.to, Math.min(sc.from, sc.to + 4));
+        await tween(800, k => { const T = sc.from + (stallT - sc.from) * k; rd.textContent = T.toFixed(1); water.setAttribute('fill', tCol(T)); });
+        await tween(1100, k => ices.forEach((c, i) => { const s = sc.keep ? 1 - 0.45 * k : 1 - k, cx = 151 + i * 30, cy = 179 + (i % 2) * 8; c.setAttribute('transform', `translate(${cx} ${cy}) scale(${Math.max(s, 0.001)}) translate(${-cx} ${-cy})`); }));
+        if (!sc.keep) await tween(700, k => { const T = stallT + (to - stallT) * k; rd.textContent = T.toFixed(1); water.setAttribute('fill', tCol(T)); });
+      } else {
+        await tween(1300, k => { const T = sc.from + (to - sc.from) * k; rd.textContent = T.toFixed(1); water.setAttribute('fill', tCol(T)); if (block) block.rect.setAttribute('stroke', tCol(sc.bT + (to - sc.bT) * k)); });
+      }
+      if (heater) heater.setAttribute('opacity', .35);
+      if (sc.target != null && ctx) {
+        const off = to - sc.target;
+        txt(300, 222, `landed ${to.toFixed(1)} °C`, { 'font-size': 13, fill: Math.abs(off) <= 0.15 ? '#2f9e5b' : '#c8452f', 'font-weight': 700 });
+      }
+    };
+  }
+  function drawBlock(sc) {
+    txt(14, 22, 'COOLING ON THE BENCH', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    el('rect', { x: 90, y: 270, width: 220, height: 16, rx: 4, fill: '#d8c3a5' });
+    const b = el('rect', { x: 140, y: 170, width: 120, height: 100, rx: 8, fill: METALS[sc.metal].col, stroke: tCol(sc.from), 'stroke-width': 8 });
+    txt(200, 228, sc.metal, { 'text-anchor': 'middle', 'font-weight': 700 });
+    el('line', { x1: 200, y1: 80, x2: 200, y2: 176, stroke: '#5f6b7a', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    const rd = readout(200, 64, sc.from.toFixed(1), '°C');
+    const waves = [0, 1, 2].map(i => el('path', { d: `M${150 + i * 50} 160 q6 -10 0 -20 q-6 -10 0 -20`, fill: 'none', stroke: '#e2553d', 'stroke-width': 2.5, opacity: .7 }));
+    anim = async () => { await tween(1500, k => { const T = sc.from + (sc.to - sc.from) * k; rd.textContent = T.toFixed(1); b.setAttribute('stroke', tCol(T)); waves.forEach(w => w.setAttribute('opacity', .7 * (1 - k))); }); };
+  }
+  function drawFlow(sc) {
+    txt(14, 22, 'TWO OBJECTS IN CONTACT', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    const box = (x, o) => {
+      const ink = o[1] > 60 || o[1] < -5 ? '#fff' : '#1d2a3a';
+      el('rect', { x, y: 120, width: 140, height: 110, rx: 14, fill: tCol(o[1]), opacity: .9 });
+      const words = cap(o[0]).split(' '), lines = ['']; words.forEach(w => { if ((lines[lines.length - 1] + ' ' + w).trim().length > 15) lines.push(w); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim(); });
+      lines.forEach((ln, i) => txt(x + 70, 158 + i * 16 - (lines.length - 1) * 8, ln, { 'text-anchor': 'middle', fill: ink, 'font-weight': 700, 'font-size': 13 }));
+      txt(x + 70, 206, o[1] + ' °C', { 'text-anchor': 'middle', fill: ink, 'font-size': 18, 'font-family': 'monospace' });
+    };
+    box(40, sc.L); box(220, sc.R);
+    const ar = el('g', { opacity: 0 });
+    const right = sc.dir === 'Left → Right';
+    el('path', { d: right ? 'M150 270 L250 270' : 'M250 270 L150 270', stroke: '#e2553d', 'stroke-width': 6, 'stroke-linecap': 'round' }, ar);
+    el('path', { d: right ? 'M244 258 L262 270 L244 282 Z' : 'M156 258 L138 270 L156 282 Z', fill: '#e2553d' }, ar);
+    txt(200, 302, 'heat', { 'text-anchor': 'middle', fill: '#e2553d', 'font-weight': 700 }, ar);
+    anim = async () => { await tween(900, k => ar.setAttribute('opacity', k)); };
+  }
+  function drawCards() {
+    txt(14, 22, 'WHERE DOES THE HEAT GO?', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    el('circle', { cx: 110, cy: 170, r: 70, fill: '#fde3dc' }); el('circle', { cx: 290, cy: 170, r: 70, fill: '#dcebfb' });
+    txt(110, 160, 'EXO', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 900, fill: '#e2553d' }); txt(110, 186, 'heat leaves', { 'text-anchor': 'middle' });
+    txt(290, 160, 'ENDO', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 900, fill: '#2f7ed8' }); txt(290, 186, 'heat enters', { 'text-anchor': 'middle' });
+    el('path', { d: 'M110 100 L110 60 M100 72 L110 58 L120 72', stroke: '#e2553d', 'stroke-width': 4, fill: 'none' });
+    el('path', { d: 'M290 60 L290 100 M280 88 L290 102 L300 88', stroke: '#2f7ed8', 'stroke-width': 4, fill: 'none' });
+    txt(200, 290, 'Always ask: which object, and which way is heat moving?', { 'text-anchor': 'middle', fill: '#5f6b7a' });
+  }
+  function drawBuild() {
+    txt(14, 22, 'ASSEMBLY BENCH', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    const g = el('g', { opacity: .25 });
+    el('path', { d: 'M132 150 L146 320 L254 320 L268 150 Z', fill: '#fff', stroke: '#9aa6b2', 'stroke-width': 3, 'stroke-dasharray': '6 5' }, g);
+    txt(200, 345, 'an empty bench', { 'text-anchor': 'middle', fill: '#5f6b7a' });
+    anim = async () => { svg.innerHTML = ''; el('rect', { x: 0, y: 0, width: 400, height: 360, fill: '#fbfaf7', rx: 8 }); drawCal({ from: 21.0, to: 21.0 }); await wait(300); };
+  }
+  function drawGauge(val, lo, kind) {
+    const therm = kind === 'therm';
+    txt(14, 22, therm ? 'THERMOMETER (°C) · CLOSE-UP' : 'GRADUATED CYLINDER (mL) · CLOSE-UP', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    const top = 40, step = 22, n = therm ? 12 : 13; const y = v => top + (lo + n - 1 - v) * step + 10;
+    const x0 = therm ? 175 : 150, w = therm ? 34 : 100;
+    el('rect', { x: x0, y: top, width: w, height: (n - 1) * step + 20, rx: therm ? 17 : 6, fill: '#ffffff', stroke: '#9aa6b2', 'stroke-width': 2 });
+    if (therm) {
+      const bot = top + (n - 1) * step + 20;
+      el('circle', { cx: x0 + w / 2, cy: bot + 14, r: 22, fill: '#d6453a', stroke: '#9aa6b2', 'stroke-width': 2 });
+      el('rect', { x: x0 + 11, y: y(val), width: 12, height: bot + 4 - y(val), fill: '#d6453a', rx: 4 });
+    }
+    else {
+      el('path', { d: `M${x0 + 2} ${y(val) - 5} Q${x0 + w / 2} ${y(val) + 9} ${x0 + w - 2} ${y(val) - 5} L${x0 + w - 2} ${top + (n - 1) * step + 18} L${x0 + 2} ${top + (n - 1) * step + 18} Z`, fill: '#cfe6fb', stroke: '#8cc4ef' });
+    }
+    for (let v = lo; v <= lo + n - 1; v++) {
+      const yy = y(v), big = v % 2 === 0;
+      el('line', { x1: x0 + w, y1: yy, x2: x0 + w + (big ? 22 : 12), y2: yy, stroke: '#1d2a3a', 'stroke-width': 1.5 });
+      if (big) txt(x0 + w + 28, yy + 5, String(v), { 'font-size': 14, 'font-family': 'monospace' });
+    }
+  }
+  function drawConvert(sc) {
+    txt(14, 22, 'UNIT LADDER', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    const big = sc.from === 'kJ' || sc.from === 'J' ? ['kJ', 'J'] : ['kg', 'g'];
+    el('rect', { x: 70, y: 90, width: 100, height: 70, rx: 10, fill: '#143d50' }); txt(120, 136, big[0], { 'text-anchor': 'middle', fill: '#fff', 'font-size': 28, 'font-weight': 800 });
+    el('rect', { x: 230, y: 200, width: 100, height: 70, rx: 10, fill: '#DAE1E8', stroke: '#b9c6d3' }); txt(280, 246, big[1], { 'text-anchor': 'middle', fill: '#143d50', 'font-size': 28, 'font-weight': 800 });
+    el('path', { d: 'M170 140 Q230 140 250 196', stroke: '#e2553d', 'stroke-width': 3, fill: 'none' }); txt(232, 132, '× 1000', { fill: '#e2553d', 'font-weight': 700 });
+    el('path', { d: 'M230 240 Q150 240 130 164', stroke: '#2f7ed8', 'stroke-width': 3, fill: 'none' }); txt(120, 262, '÷ 1000', { fill: '#2f7ed8', 'font-weight': 700 });
+    txt(200, 320, `1 ${big[0]} = 1000 ${big[1]} (exact)`, { 'text-anchor': 'middle', fill: '#5f6b7a' });
+  }
+  function drawCurve(sc) {
+    txt(14, 22, 'HEATING CURVE OF WATER', { fill: '#8FA3B5', 'font-size': 12, 'letter-spacing': 1.2 });
+    el('line', { x1: 50, y1: 40, x2: 50, y2: 320, stroke: '#1d2a3a', 'stroke-width': 2 }); el('line', { x1: 50, y1: 320, x2: 385, y2: 320, stroke: '#1d2a3a', 'stroke-width': 2 });
+    txt(215, 346, 'heat added →', { 'text-anchor': 'middle', fill: '#5f6b7a' });
+    txt(20, 180, 'T (°C)', { transform: 'rotate(-90 20 180)', 'text-anchor': 'middle', fill: '#5f6b7a' });
+    const P = [[50, 300], [80, 250], [130, 250], [200, 110], [330, 110], [375, 70]];
+    txt(44, 254, '0', { 'text-anchor': 'end', 'font-size': 12 }); txt(44, 114, '100', { 'text-anchor': 'end', 'font-size': 12 });
+    el('line', { x1: 50, y1: 250, x2: 380, y2: 250, stroke: '#e5dfd3', 'stroke-dasharray': '4 4' }); el('line', { x1: 50, y1: 110, x2: 380, y2: 110, stroke: '#e5dfd3', 'stroke-dasharray': '4 4' });
+    const SEG = ['A', 'B', 'C', 'D', 'E'], lines = [];
+    for (let i = 0; i < 5; i++) {
+      const on = sc.hi.includes(i);
+      lines.push(el('line', { x1: P[i][0], y1: P[i][1], x2: P[i + 1][0], y2: P[i + 1][1], stroke: on ? ['#2f7ed8', '#6a5acd', '#e9a23b', '#6a5acd', '#e2553d'][i] : '#c9c2b4', 'stroke-width': on ? 6 : 3, 'stroke-linecap': 'round' }));
+      const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2;
+      el('circle', { cx: mx, cy: my - 18, r: 12, fill: on ? '#143d50' : '#e5dfd3' }); txt(mx, my - 13, SEG[i], { 'text-anchor': 'middle', fill: on ? '#fff' : '#5f6b7a', 'font-weight': 700 });
+    }
+    anim = async () => { for (const i of (sc.fill || sc.hi)) { const L = lines[i]; await tween(350, k => L.setAttribute('stroke-width', 6 + 4 * Math.sin(k * Math.PI))); } };
+  }
+  function drawIceCal(sc) {
+    txt(14, 22, 'ICE CALORIMETER (LAVOISIER & LAPLACE, 1782)', { fill: '#8FA3B5', 'font-size': 11.5, 'letter-spacing': 1 });
+    el('rect', { x: 100, y: 50, width: 200, height: 210, rx: 14, fill: '#eef3f7', stroke: '#9aa6b2', 'stroke-width': 3 });
+    el('rect', { x: 120, y: 70, width: 160, height: 170, rx: 10, fill: '#dff1ff', stroke: '#8cc4ef', 'stroke-width': 2 });
+    for (let i = 0; i < 12; i++) el('rect', { x: 126 + (i % 6) * 25, y: 76 + Math.floor(i / 6) * 140, width: 20, height: 20, rx: 3, fill: '#fff', opacity: .7 });
+    const blk = el('rect', { x: 170, y: 125, width: 60, height: 55, rx: 6, fill: '#a9b4c0', stroke: '#e2553d', 'stroke-width': 5 });
+    txt(200, 158, '?', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800 });
+    el('path', { d: 'M190 260 L190 285 L210 285 L210 260', fill: '#eef3f7', stroke: '#9aa6b2', 'stroke-width': 2 });
+    el('path', { d: 'M160 300 L166 345 L234 345 L240 300', fill: '#fff', stroke: '#9aa6b2', 'stroke-width': 2 });
+    const lvl = el('rect', { x: 166, y: 344, width: 68, height: 1, fill: '#8cc4ef' });
+    const drop = el('circle', { cx: 200, cy: 288, r: 4, fill: '#8cc4ef', opacity: 0 });
+    const lab = txt(255, 335, '', { 'font-size': 13, 'font-family': 'monospace' });
+    anim = async () => {
+      for (let i = 0; i < 5; i++) await tween(260, k => { drop.setAttribute('opacity', 1); drop.setAttribute('cy', 288 + 40 * k); });
+      drop.setAttribute('opacity', 0);
+      await tween(800, k => { const h = 30 * k; lvl.setAttribute('y', 344 - h); lvl.setAttribute('height', h + 1); blk.setAttribute('stroke', tCol(90 - 90 * k)); });
+      lab.textContent = sc.melt.toFixed(1) + ' g';
+    };
+  }
+
+  // =================== question card ===================
+  const qcard = document.getElementById('qcard'), vcard = document.getElementById('vcard');
+  function parseAns(main, ex) {
+    let s = String(main || '').trim().replace(/\s/g, '').replace(/,/g, '').replace(/−/g, '-').replace(/×10\^?/i, 'e');
+    if (!s || !/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null;
+    const [mant, e1] = s.split(/e/i);
+    const e2 = String(ex || '').trim().replace(/−/g, '-');
+    if (e2 && !/^[+-]?\d+$/.test(e2)) return null;
+    const exp = (e1 ? +e1 : 0) + (e2 ? +e2 : 0);
+    const dec = (mant.split('.')[1] || '').length;
+    return { v: parseFloat(mant) * Math.pow(10, exp), sf: sfOfStr(mant), dp: dec - exp };
+  }
+  function drawQuestion() {
+    const L = LEVELS[state.idx], q = state.q;
+    const wn = L.w === 7 ? 'Boss' : `World ${L.w} · ${WORLDNAMES[L.w]}`;
+    const lnum = L.w === 7 ? '' : ` · Level ${L.w}-${state.idx - LEVELS.findIndex(x => x.w === L.w) + 1}`;
+    qcard.innerHTML = `<div class="tag">${wn}${lnum}</div><h3>${q.title}</h3><p class="prompt">${q.prompt}</p>
+      ${q.data.length ? `<div class="data">${q.data.map(d => `<span class="chip">${d[0]}: <b>${d[1]}</b></span>`).join('')}</div>` : ''}
+      <div id="parts">${q.parts.map((p, i) => partHtml(p, i)).join('')}</div>
+      <div class="controls"><span><button class="ghost" id="hintBtn">Hint</button> <button class="ghost" id="refBtn">Reference</button></span><button id="lockBtn" class="big">Lock it in</button></div>
+      <div class="hint hidden" id="hintBox" style="margin-top:8px"></div>`;
+    q.parts.forEach((p, i) => {
+      if (p.kind === 'choice' || p.kind === 'multi') qcard.querySelectorAll(`[data-p="${i}"]`).forEach(b => b.addEventListener('click', () => {
+        if (state.busy) return;
+        if (p.kind === 'choice') qcard.querySelectorAll(`[data-p="${i}"]`).forEach(x => x.classList.toggle('on', x === b));
+        else b.classList.toggle('on');
+      }));
+      else qcard.querySelectorAll(`#a${i},#e${i}`).forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') lock(); }));
+    });
+    document.getElementById('hintBtn').addEventListener('click', showHint);
+    document.getElementById('refBtn').addEventListener('click', () => document.getElementById('refModal').classList.remove('hidden'));
+    document.getElementById('lockBtn').addEventListener('click', lock);
+    if (state.hintN) renderHint();
+  }
+  function partHtml(p, i) {
+    if (p.kind === 'num') {
+      const u = p.units.length > 1 ? `<select id="u${i}">${p.units.map(x => `<option>${x.u}</option>`).join('')}</select>` : `<span>${p.units[0].u}</span>`;
+      const expBox = p.prec.k === 'dp' && p.units.every(x => !x.prec || x.prec.k === 'dp') ? `<input type="hidden" id="e${i}" value="">` : `<span>× 10</span><input type="text" class="exp mono" id="e${i}" autocomplete="off" placeholder="" title="optional exponent">`;
+      return `<div class="part"><div class="plabel">${p.label}</div><div class="row"><input type="text" inputmode="decimal" class="ans mono" id="a${i}" autocomplete="off" placeholder="number">${expBox} ${u}</div></div>`;
+    }
+    return `<div class="part"><div class="plabel">${p.label}</div><div class="row">${p.opts.map(o => `<button class="opt" data-p="${i}" data-v="${esc(o)}">${o}</button>`).join('')}</div></div>`;
+  }
+  function showHint() { const L = state.q.hints; state.hintN = Math.min(state.hintN + 1, L.length); renderHint(); save(); }
+  function renderHint() { const b = document.getElementById('hintBox'); b.innerHTML = state.q.hints.slice(0, state.hintN).map(h => '• ' + h).join('<br>') + '<br><i>Hint used: this level can’t count as a first-try Perfect.</i>'; b.classList.remove('hidden'); }
+
+  // grade one part → {ok, prec, msg, studentMass}
+  function grade(p, i) {
+    if (p.kind === 'choice') {
+      const on = qcard.querySelector(`[data-p="${i}"].on`); if (!on) return { empty: true };
+      const v = on.dataset.v; const ok = v === esc(p.ans) || v === p.ans;
+      return { ok, prec: true, msg: ok ? '' : p.why };
+    }
+    if (p.kind === 'multi') {
+      const on = [...qcard.querySelectorAll(`[data-p="${i}"].on`)].map(b => b.dataset.v); if (!on.length) return { empty: true };
+      const ok = on.length === p.ans.length && p.ans.every(a => on.includes(esc(a)) || on.includes(a));
+      return { ok, prec: true, msg: ok ? '' : p.why };
+    }
+    const raw = document.getElementById('a' + i).value, ex = document.getElementById('e' + i).value;
+    if (!String(raw).trim()) return { empty: true };
+    const a = parseAns(raw, ex); if (!a) return { ok: false, msg: 'That isn’t a number the game can read. Type digits only, like 7.72 with 3 in the “× 10” box (or 7.72e3).' };
+    const sel = document.getElementById('u' + i); const unit = sel ? p.units.find(x => x.u === sel.value) : p.units[0];
+    if (unit.bad) return { ok: false, msg: unit.bad };
+    const truth = unit.truth != null ? unit.truth : p.truth, prec = unit.prec || p.prec, tol = unit.tol || p.tol;
+    const v = a.v * unit.f;
+    const near = (x, y, rel) => Math.abs(x - y) <= rel * Math.abs(y);
+    const wrongs = (p.wrongs || []).filter(w => !near(w.v, truth, p.gap || 0.02));
+    const roundedRight = a.sf > 0 && near(a.v, roundSF(truth / unit.f, a.sf), 1e-6);
+    if (!roundedRight) for (const w of wrongs) if (Math.abs(v - w.v) < Math.abs(v - truth) && near(v, w.v, 0.005)) return { ok: false, msg: w.msg, val: v };
+    let ok = tol.abs != null ? Math.abs(v - truth) <= tol.abs : near(v, truth, tol.rel);
+    if (!ok && prec.k === 'sf' && a.sf > 0) ok = near(a.v, roundSF(truth / unit.f, a.sf), 1e-6);
+    if (!ok && prec.k === 'dp') ok = Math.abs(a.v - +(truth / unit.f).toFixed(Math.max(0, a.dp))) < 1e-9 && a.dp >= 0 && Math.abs(v - truth) < 1;
+    if (ok) {
+      const pOk = prec.k === 'sf' ? a.sf === prec.n : a.dp === prec.n;
+      const exp = prec.k === 'sf' ? `${fmtSF(truth / unit.f, prec.n)} ${unit.u} (${prec.n} sig figs)` : `${fmtDP(truth / unit.f, prec.n)} ${unit.u} (${prec.n} decimal place${prec.n === 1 ? '' : 's'})`;
+      return { ok, prec: pOk, exp, val: v, you: prec.k === 'sf' ? `${a.sf} sig fig${a.sf === 1 ? '' : 's'}` : `${a.dp} decimal place${a.dp === 1 ? '' : 's'}` };
+    }
+    for (const w of wrongs) if (near(v, w.v, 0.015)) return { ok: false, msg: w.msg, val: v };
+    if (near(-v, truth, 0.015)) return { ok: false, msg: 'Right size, wrong sign. Heat that leaves an object is negative; heat that enters is positive.', val: v };
+    const r = Math.log10(Math.abs(v / truth)), k = Math.round(r);
+    if (k !== 0 && Math.abs(r - k) < 0.01 && v * truth > 0) return { ok: false, msg: 'Right digits, wrong power of ten. Check the unit menu (J vs kJ), the exponent box, and any kJ → J conversion.', val: v };
+    return { ok: false, msg: 'Not quite. Recheck your setup, or open the hint.', val: v };
+  }
+
+  async function lock() {
+    if (state.busy) return;
+    const q = state.q, gs = q.parts.map((p, i) => grade(p, i));
+    if (gs.some(g => g.empty)) { flashMsg('Answer every part first.'); return; }
+    state.busy = true; state.tries++; state.attempts++;
+    qcard.querySelectorAll('input,select,button.opt,#lockBtn,#hintBtn').forEach(x => x.disabled = true);
+    const allOk = gs.every(g => g.ok), allPrec = gs.every(g => g.prec);
+    const numPart = q.parts.findIndex(p => p.kind === 'num');
+    if (anim) await anim({ studentMass: q.scene.target != null && numPart >= 0 ? (gs[numPart].val || 0) : 0 });
+    let cls, head, body = '';
+    if (allOk && allPrec) {
+      const first = state.tries === 1 && !state.hintN;
+      if (first) state.perfects++;
+      cls = 'p'; head = first ? 'PERFECT · FIRST TRY ★' : 'PERFECT';
+      state.res[state.idx] = first ? 'p' : 'c';
+    } else if (allOk) {
+      cls = 'c'; head = 'CLOSE · LEVEL CLEARED';
+      const g = gs.find(g => !g.prec); body = `Right value, but you reported ${g.you}. Expected: <b>${g.exp}</b>.`;
+      state.res[state.idx] = 'c';
+    } else {
+      cls = 'm'; head = 'MISS';
+      body = gs.find(g => !g.ok).msg;
+    }
+    const cleared = cls !== 'm';
+    save(cleared ? state.idx + 1 : undefined);
+    const worldEnd = cleared && state.idx < LEVELS.length - 1 && LEVELS[state.idx + 1].w !== LEVELS[state.idx].w;
+    vcard.className = 'card'; vcard.innerHTML = `<div class="verdict ${cls}"><div class="big">${head}</div>${body ? `<div>${body}</div>` : ''}${cleared ? `<div class="sol">${q.sol}</div>` : ''}</div>
+      <div class="controls"><span class="note">${cleared ? '' : 'New numbers each try. Misses don’t cost you anything but the first-try Perfect.'}</span>${cleared ? `<button class="big" id="nextBtn">${state.idx === LEVELS.length - 1 ? 'Finish' : worldEnd ? 'World cleared →' : 'Next level →'}</button>` : '<button class="big" id="retryBtn">Try again</button>'}</div>`;
+    if (cleared) document.getElementById('nextBtn').addEventListener('click', next);
+    else document.getElementById('retryBtn').addEventListener('click', () => { load(state.idx, true); });
+    state.busy = false; drawTop();
+    vcard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function flashMsg(t) { vcard.className = 'card'; vcard.innerHTML = `<div class="verdict">${t}</div>`; }
+
+  function load(i, retry) {
+    state.idx = i; if (!retry) { state.tries = 0; state.hintN = 0; }
+    PK = 'L' + i; try { state.q = LEVELS[i].gen(); } finally { PK = ''; }
+    drawScene(state.q.scene); drawQuestion(); vcard.className = 'card hidden'; drawTop(); save();
+  }
+  function next() {
+    if (state.idx >= LEVELS.length - 1) return finish();
+    if (LEVELS[state.idx + 1].w !== LEVELS[state.idx].w) return worldClear(LEVELS[state.idx].w);
+    load(state.idx + 1);
+  }
+  const WORLDLINES = { 1: 'You know which way heat moves. Next: measuring it.', 2: 'You can read an instrument honestly. Next: putting numbers on heat.',
+    3: 'q = mcΔT is yours. Next: two objects reaching one temperature.', 4: 'Metals identified. Next: ice, where the needle stops moving.',
+    5: 'You found where melting energy hides. Next: the whole heating curve.', 6: 'Every segment of the curve, done. One problem left, from 1782.' };
+  function worldClear(w) {
+    const ids = LEVELS.map((L, i) => i).filter(i => LEVELS[i].w === w), p = ids.filter(i => state.res[i] === 'p').length;
+    const nextW = LEVELS[state.idx + 1].w;
+    document.getElementById('game').classList.add('hidden');
+    const c = document.getElementById('wclear'); c.classList.remove('hidden');
+    c.innerHTML = `<div class="card" style="max-width:560px;margin:20px auto;text-align:center">
+      <div class="tag">World ${w} cleared · ${WORLDNAMES[w]}</div>
+      <h3 style="font-size:24px">${p} / ${ids.length} first-try Perfects</h3>
+      <div class="dots" style="justify-content:center">${ids.map(i => `<span class="dot ${state.res[i] || ''}"></span>`).join('')}</div>
+      <p>${WORLDLINES[w]}</p>
+      <p class="stats">Progress saved. You can stop here and come back later in this browser; the clock only runs while you play.</p>
+      <button class="big" id="wcBtn">${nextW === 7 ? 'Face the boss →' : `Start World ${nextW} →`}</button></div>`;
+    document.getElementById('wcBtn').addEventListener('click', () => {
+      c.classList.add('hidden'); document.getElementById('game').classList.remove('hidden'); load(state.idx + 1);
+    });
+  }
+
+  function drawTop() {
+    const dots = document.getElementById('dots');
+    dots.innerHTML = LEVELS.map((L, i) => `<span class="dot ${state.res[i] || ''} ${i === state.idx && !state.done ? 'cur' : ''} ${i > 0 && LEVELS[i - 1].w !== L.w ? 'gap' : ''}" title="${WORLDNAMES[L.w]}"></span>`).join('');
+    document.getElementById('hstats').innerHTML = state.t0 ? `First-try Perfects: <b>${state.perfects}</b> / ${LEVELS.length} · Attempts: <b>${state.attempts}</b>${state.att && state.att.n ? (state.att.r ? ` · ranked run ${state.att.n} of 2` : ' · practice run') : ''}` : '';
+    document.getElementById('pzBtn').classList.toggle('hidden', !state.t0 || state.done);
+  }
+
+  // =================== finish + leaderboard ===================
+  const lbOn = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(SCORE_URL);
+  async function api(params) { const r = await fetch(SCORE_URL + '?' + new URLSearchParams(Object.assign({ game: GAME }, params))); return r.json(); }
+  const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  function lbHtml() {
+    if (!lbOn()) return 'Leaderboard not set up yet.';
+    const d = state.lb; if (!d) return 'Posting your score…';
+    if (d.error) return 'Leaderboard unavailable right now. Your completion record above still counts.';
+    const rows = d.top.map((x, i) => `<tr class="${i + 1 === d.rank ? 'me' : ''}"><td class="r">${i + 1}</td><td>${esc(x.n)}</td><td class="s">${x.p} ★</td><td class="stats">${x.a} tries · ${mmss(x.t)}</td></tr>`).join('');
+    const you = (d.practice ? '<b>Practice run:</b> only your first two runs are ranked, so this one doesn’t change the board. ' : '') + (d.rank ? `Your best ranked run is <b>#${d.rank}</b> of ${d.total} this school year.` : '');
+    const rec = d.record ? `<div class="stats" style="margin-top:4px">All-time record: <b>${esc(d.record.n)}</b>, ${d.record.p} ★ (${esc(d.record.yr)})</div>` : '';
+    return `<table class="lb">${rows}</table><div class="stats" style="margin-top:6px">${you} Each student’s better run of his first two counts. Ties go to fewer attempts, then less playing time.</div>${rec}`;
+  }
+  async function postScore() {
+    state.lb = null; showLb(); if (!lbOn()) return;
+    try { const d = await api({ action: 'add', name: state.who, perfects: state.perfects, attempts: state.attempts, secs: state.secs, token: (state.att && state.att.token) || '' }); if (!d.ok) throw 0; state.lb = d; if (d.top[0]) state.leader = d.top[0]; }
+    catch (e) { state.lb = { error: true }; }
+    showLb(); layout();
+  }
+  function showLb() { const b = document.getElementById('lbBox'); if (b) b.innerHTML = lbHtml(); }
+  async function loadLeader() { if (!lbOn()) return; try { const d = await api({ action: 'top' }); if (d.ok && d.top[0]) { state.leader = d.top[0]; layout(); } } catch (e) {} }
+
+  function finish() {
+    state.done = true; state.secs = state.active; clearSave();
+    const when = new Date().toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    document.getElementById('game').classList.add('hidden');
+    const f = document.getElementById('finish'); f.classList.remove('hidden');
+    f.innerHTML = `<div class="card" style="max-width:640px;margin:0 auto">
+      <div class="tag">All 21 levels cleared</div><h3>Everything has settled.</h3>
+      <div class="record"><div class="tag">Completion record</div>
+        <div style="font-size:18px"><b>Equilibrium cleared by ${esc(state.who)}</b></div>
+        <div class="stats">${when} · first-try Perfects: <b>${state.perfects}</b> / ${LEVELS.length} · attempts: ${state.attempts} · playing time: ${mmss(state.secs)}</div></div>
+      <div class="tag">🏆 Leaderboard · most first-try Perfects</div>
+      <div id="lbBox" class="stats">${lbHtml()}</div>
+      <p class="stats"><b style="color:#9a6a00">Tier 2:</b> screenshot this whole screen and hand in your work log.</p>
+      <div class="row"><button id="again">Practice again</button></div></div>`;
+    document.getElementById('again').addEventListener('click', restart);
+    drawTop(); layout(); if (LEVELS.every((L, i) => state.res[i])) postScore(); else { state.lb = { error: true }; showLb(); }
+  }
+  function restart() {
+    Object.assign(state, { t0: Date.now(), idx: 0, perfects: 0, attempts: 0, res: [], done: false, lb: null, active: 0 }); startRun();
+    document.getElementById('finish').classList.add('hidden'); document.getElementById('game').classList.remove('hidden');
+    load(0);
+  }
+  function resume(d) {
+    Object.assign(state, { who: d.who, att: d.att || null, t0: Date.now(), perfects: d.perfects, attempts: d.attempts, res: d.res || [], active: d.active || 0, done: false, lb: null });
+    document.getElementById('intro').classList.add('hidden'); document.getElementById('game').classList.remove('hidden');
+    state.tries = d.tries || 0; state.hintN = d.hintN || 0;
+    load(Math.min(d.idx, LEVELS.length - 1), true);
+  }
+  // Every run started is an attempt: the leaderboard numbers it (ranked 1–2, then practice).
+  function startRun() {
+    let tk = ''; try { tk = crypto.randomUUID(); } catch (e) { tk = Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    const a = state.att = { n: 0, token: tk };
+    if (!lbOn()) return;
+    api({ action: 'start', name: state.who, token: tk }).then(d => { if (d.ok && d.attempt && state.att === a) { a.n = d.attempt; a.r = d.ranked; save(); drawTop(); } }).catch(() => {});
+  }
+  let peekT = 0;
+  function peek() {
+    const n = document.getElementById('who').value.trim().replace(/\s+/g, ' '), box = document.getElementById('attInfo');
+    if (!lbOn() || !/^\S+ \S+/.test(n)) { box.textContent = ''; return; }
+    api({ action: 'peek', name: n }).then(d => {
+      if (!d.ok || document.getElementById('who').value.trim().replace(/\s+/g, ' ') !== n) return;
+      box.innerHTML = d.used < (d.of || 2) ? `Your next run is <b>ranked run ${d.used + 1} of ${d.of || 2}</b>.` : 'You’ve used both ranked runs. This one is <b>practice</b>: play as often as you like.';
+    }).catch(() => {});
+  }
+  document.getElementById('who').addEventListener('input', () => { clearTimeout(peekT); peekT = setTimeout(peek, 600); });
+  // Pause: the clock stops and the game is hidden.
+  function setPause(v) {
+    if (v && (!state.t0 || state.done || !document.getElementById('intro').classList.contains('hidden'))) return;
+    state.paused = v; document.getElementById('pause').classList.toggle('hidden', !v); lastAct = Date.now();
+  }
+  document.getElementById('pzBtn').addEventListener('click', () => setPause(true));
+  document.getElementById('pzGo').addEventListener('click', () => setPause(false));
+  addEventListener('keydown', e => {
+    if (state.paused) { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') setPause(false); e.preventDefault(); e.stopPropagation(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) setPause(true);
+  }, true);
+  (function offerResume() {
+    const d = readSave(); if (!d) return;
+    const L = LEVELS[Math.min(d.idx, LEVELS.length - 1)], where = L.w === 7 ? 'the boss' : `World ${L.w} · ${WORLDNAMES[L.w]}`;
+    const box = document.getElementById('resume'); box.classList.remove('hidden');
+    box.innerHTML = `<div class="record" style="margin:0"><b>Welcome back, ${esc(d.who)}.</b> Pick up at ${where} (${d.perfects} first-try Perfects so far).
+      <div class="row" style="margin-top:8px"><button id="resumeBtn">Continue my run</button><button class="ghost" id="freshBtn">Start a new run</button></div></div>`;
+    document.getElementById('resumeBtn').addEventListener('click', () => resume(d));
+    document.getElementById('freshBtn').addEventListener('click', () => { clearSave(); box.classList.add('hidden'); });
+  })();
+
+  // =================== start, full screen, teaser ===================
+  const whoIn = document.getElementById('who'), startBtn = document.getElementById('start');
+  whoIn.addEventListener('input', () => { startBtn.disabled = whoIn.value.trim().split(/\s+/).filter(Boolean).length < 2; });
+  whoIn.addEventListener('keydown', e => { if (e.key === 'Enter') startBtn.click(); });
+  startBtn.addEventListener('click', () => {
+    if (startBtn.disabled) return;
+    state.who = whoIn.value.trim().replace(/\s+/g, ' ');
+    clearSave(); document.getElementById('resume').classList.add('hidden');
+    document.getElementById('intro').classList.add('hidden');
+    restart();
+  });
+  document.getElementById('refClose').addEventListener('click', () => document.getElementById('refModal').classList.add('hidden'));
+  document.getElementById('refModal').addEventListener('click', e => { if (e.target.id === 'refModal') e.target.classList.add('hidden'); });
+
+  const root = document.documentElement;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function layout() {
+    document.body.classList.toggle('fs', isFs());
+    document.body.classList.toggle('teaser', !isFs() && window.innerHeight < 430);
+    const started = document.getElementById('intro').classList.contains('hidden') || !!readSave();
+    document.getElementById('playBtn').textContent = state.done ? '▶ See your results' : started ? '▶ Resume full screen' : '▶ Play full screen';
+    const L = state.leader;
+    document.getElementById('leader').innerHTML = L ? `🏆 Leader: ${esc(L.n)}, ${L.p} ★ · ` : '';
+  }
+  const pageUrl = () => location.href.split('#')[0];
+  function openTab() { window.open(pageUrl(), '_blank', 'noopener'); }
+  function goFull() { const req = root.requestFullscreen || root.webkitRequestFullscreen; if (!req) { openTab(); return; } try { const p = req.call(root); if (p && p.catch) p.catch(openTab); } catch (e) { openTab(); } }
+  document.getElementById('playBtn').addEventListener('click', goFull);
+  document.getElementById('newTab').addEventListener('click', e => { e.preventDefault(); openTab(); });
+  document.getElementById('exitFs').addEventListener('click', () => { (document.exitFullscreen || document.webkitExitFullscreen).call(document); });
+  document.addEventListener('fullscreenchange', layout); document.addEventListener('webkitfullscreenchange', layout);
+  window.addEventListener('resize', layout);
+
+  if (/[?&]test\b/.test(location.search)) window.__game = { state, LEVELS, setPause, load, lock, grade, fmtSF, roundSF, sfOfStr, parseAns };   // for testing only
+  layout(); loadLeader();
+})();
+</script>
+</body>
+</html>

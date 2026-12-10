@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hearing · Board of Chemical Standards</title>
+<style>
+  :root { --bg: #efe6d2; --paper: #fbf7ee; --ink: #2b2520; --muted: #74675a; --line: #d9cbb0; --wal: #4a2f1d; --wal2: #6e4a2e;
+          --brass: #c99a3b; --olive: #5f6a45; --teal: #2f6566; --red: #a8432f; --good: #3f7a4a; --soft: #f5eedf; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 10px 12px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #c4ad86; background: #f3e8d0; color: var(--wal); font-weight: 700; padding: 8px 14px; }
+  button.go { background: var(--teal); color: #fff; border-color: var(--teal); }
+  button.obj { background: var(--red); color: #fff; border-color: var(--red); letter-spacing: .04em; }
+  button.ghost { background: transparent; color: var(--muted); border-color: var(--line); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text] { font: inherit; padding: 7px 8px; border-radius: 6px; border: 1px solid #c4ad86; background: #fff; color: var(--ink); }
+  .hidden { display: none !important; }
+  sub, sup { font-size: .72em; }
+  .hud { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--wal); color: #f4ead6; border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; }
+  .logo { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: .14em; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .logo small { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 600; letter-spacing: .04em; font-size: 12px; color: #d8c29a; }
+  .hudstat { font-size: 13px; color: #e3d3b3; } .hudstat b { color: #fff; }
+  .cred { display: flex; gap: 4px; align-items: center; } .cred svg { width: 22px; height: 22px; }
+  .cases { display: flex; gap: 4px; margin-left: auto; } .cs { width: 18px; height: 10px; border-radius: 3px; background: #6e4a2e; } .cs.cur { outline: 2px solid var(--brass); }
+  .cs.s3 { background: #7fbf7a; } .cs.s2 { background: #e2c35a; } .cs.s1 { background: #e08a45; }
+  .main { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .stage { flex: 1 1 560px; min-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+  .side { flex: 0 1 300px; min-width: 240px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .scene { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+  .tag { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--olive); font-weight: 700; }
+  h3 { margin: 2px 0 6px; font-size: 19px; font-family: Georgia, "Times New Roman", serif; }
+  .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .quote { font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.5; margin: 6px 0 8px; min-height: 54px; }
+  .quote.flagged { color: var(--red); }
+  .dots { display: flex; gap: 6px; } .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); cursor: pointer; } .dot.on { background: var(--wal2); }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .press { font-size: 14.5px; background: var(--soft); border-left: 4px solid var(--brass); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; font-family: Georgia, serif; }
+  .verdict { border-radius: 8px; padding: 9px 11px; background: var(--soft); border-left: 4px solid var(--line); font-size: 14.5px; margin-top: 8px; }
+  .verdict.g { border-left-color: var(--good); background: #edf5ea; } .verdict.m { border-left-color: var(--red); background: #f8ebe5; }
+  .verdict .big { font-weight: 900; letter-spacing: .06em; }
+  .ev { display: flex; flex-direction: column; gap: 8px; }
+  .evc { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 8px 10px; cursor: pointer; text-align: left; font-weight: 600; color: var(--ink); }
+  .evc .nm { display: flex; gap: 8px; align-items: center; } .evc .body { display: none; font-weight: 400; font-size: 13.5px; color: var(--ink); margin-top: 6px; font-family: Georgia, serif; }
+  .evc.open .body { display: block; } .evc.pick { border: 2px solid var(--red); } .evc.pickable:hover { background: #fdf3e7; }
+  .ans { width: 140px; }
+  .hint { font-size: 13.5px; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 6px 9px; margin-top: 8px; }
+  .stats { font-size: 13px; color: var(--muted); } .stats b { color: var(--ink); }
+  .note { font-size: 12.5px; color: var(--muted); }
+  .center { text-align: center; }
+  .steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .step { flex: 1 1 200px; max-width: 250px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: left; font-size: 14px; }
+  .step b { color: var(--wal2); }
+  .record { border: 2px solid var(--wal2); border-radius: 10px; padding: 8px 12px; margin: 10px 0; background: var(--soft); }
+  .lb { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; } .lb td { padding: 3px 6px; border-bottom: 1px solid var(--line); } .lb tr.me td { background: #f8e9c4; }
+  .wit.shake { animation: shake .45s ease-in-out 2; } @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+  .stamp { opacity: 0; } .stamp.on { opacity: 1; transition: opacity .25s; }
+  #teaserBar { display: none; text-align: center; }
+  body.teaser .wrap { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 6px 8px; }
+  body.teaser #intro, body.teaser #game, body.teaser #finish, body.teaser #fsBar, body.teaser .hud .cases, body.teaser .hud .hudstat, body.teaser .hud .cred { display: none !important; }
+  body.teaser #teaserBar { display: block; } body.teaser .hud { justify-content: center; }
+  .play { font-size: 18px; padding: 10px 24px; border-radius: 999px; background: var(--teal); color: #fff; border: 0; }
+  .tsub { font-size: 12.5px; color: var(--muted); margin-top: 8px; } .tsub a { color: var(--teal); }
+  #leader { color: #8a5a00; font-weight: 600; }
+  #fsBar { display: none; justify-content: flex-end; margin-bottom: 4px; } :fullscreen #fsBar, body.fs #fsBar { display: flex; }
+  :fullscreen, :fullscreen body { background: var(--bg); overflow: auto; }
+  #pause { position: fixed; inset: 0; z-index: 50; background: #2f1d11; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #pause.hidden { display: none; }
+  #pzBtn { padding: 3px 10px; font-size: 12.5px; color: #f4ead6; border-color: rgba(244,234,214,.45); background: transparent; }
+  body.teaser #pzBtn { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="fsBar"><button class="ghost" id="exitFs">Exit full screen ✕</button></div>
+  <div class="hud">
+    <div class="logo"><svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="11" fill="#c99a3b"/><g stroke="#4a2f1d" stroke-width="1.6" fill="none"><path d="M0 -7 V6 M-6 -4 H6 M-6 -4 L-8.5 2 H-3.5 Z M6 -4 L3.5 2 H8.5 Z M-3 6 H3"/></g></svg>THE HEARING <small>Board of Chemical Standards · Baltimore · 1962</small></div>
+    <div class="cred" id="cred" title="Credibility"></div>
+    <div class="hudstat" id="hstats"></div>
+    <div class="cases" id="cases"></div>
+    <button class="ghost hidden" id="pzBtn" title="Pause (P)">⏸ Pause</button>
+  </div>
+
+  <div id="teaserBar">
+    <p style="margin:0 0 8px">Six companies swear their numbers are right. <b>Find the false statement and prove it.</b></p>
+    <button class="play" id="playBtn">▶ Play full screen</button>
+    <div class="tsub"><span id="leader"></span>6 cases · saves as you go · calculator and scratch paper · <a href="#" id="newTab">or open in a new tab</a></div>
+  </div>
+
+  <div id="intro" class="card center" style="max-width:820px;margin:0 auto">
+    <div class="tag">Unit 5 · Charm City · LO 5.8–5.22</div>
+    <h3 style="font-size:24px">You are the Board’s chemical inspector</h3>
+    <p>Six Baltimore companies have been called before the Board. Each witness will swear the company’s numbers are right. <b>One statement in every testimony is false.</b> Find it, present the evidence that breaks it, and give the Board the correct number.</p>
+    <div class="steps">
+      <div class="step"><b>1 · Listen.</b> Step through the testimony. <b>Press</b> any statement to make the witness explain it. Pressing is free.</div>
+      <div class="step"><b>2 · Object.</b> On the false statement, object, present one piece of evidence, then type the correct value.</div>
+      <div class="step"><b>3 · Keep your credibility.</b> A wrong objection costs a scale. Lose all three and the hearing adjourns: new numbers, same case.</div>
+    </div>
+    <p style="margin:6px 0;color:#8a5a00"><b>🏆 Most stars tops the leaderboard.</b> 3 ★ per case, minus one for each wrong objection or hint (never below 1). Your <b>first two runs</b> are ranked and the better one counts; a run counts as soon as you take your seat. Ties go to less playing time. <b>⏸ Pause</b> (or P) stops the clock and hides the hearing.</p>
+    <div class="row" style="justify-content:center;margin:10px 0 6px"><label for="who"><b>Name</b></label><input id="who" type="text" maxlength="40" placeholder="First and last name" style="width:240px"><button class="go" id="start" disabled>Take your seat</button></div>
+    <div id="attInfo" class="stats" style="text-align:center"></div>
+    <div id="resume" class="hidden"></div>
+    <p class="stats" style="margin:4px 0 0"><b style="color:#8a5a00">Tier 2:</b> keep a handwritten hearing log. For each case: the false statement, your evidence, and your calculation. Progress saves after every move in this browser.</p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="main">
+      <div class="stage">
+        <div class="scene"><svg id="room" viewBox="0 0 560 250" width="100%" role="img" aria-label="Hearing room with the witness on the stand"></svg></div>
+        <div class="card" id="panel"></div>
+      </div>
+      <div class="side card">
+        <div class="tag">Evidence file</div>
+        <p class="note" id="evNote" style="margin:4px 0 8px">Click a card to read it.</p>
+        <div class="ev" id="ev"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="finish" class="card hidden" style="max-width:680px;margin:0 auto"></div>
+  <div id="pause" class="hidden"><div class="card center" style="max-width:420px;margin:0 auto">
+    <h3 style="font-size:24px;margin-top:0">Hearing in recess</h3>
+    <p>The clock is stopped. The testimony and evidence are hidden until you return.</p>
+    <button class="go" id="pzGo">Reconvene ▶</button><div class="stats" style="margin-top:6px">or press P</div>
+  </div></div>
+</div>
+
+<script>
+(() => {
+  const SCORE_URL = 'https://script.google.com/macros/s/AKfycbxdZEGB2vXhb3mDuAtrXzUaPcy4czT4vT9aWwFZEpWwJIgUL3YcemLab1Xt3TIuBY3N/exec';
+  const GAME = 'hearing', SAVE_KEY = 'hearing_save_v1';
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rnd = (a, b, dp) => +(a + Math.random() * (b - a)).toFixed(dp);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const sf = (x, n = 3) => { if (!isFinite(x)) return String(x); if (Math.abs(x) >= 1000) return String(Math.round(x)); return x.toPrecision(n); };
+  const f2 = x => x.toFixed(2);
+  const pct = x => x.toFixed(1);
+
+  // Molar masses (g/mol), from H 1.008, O 16.00, N 14.01, Na 22.99, S 32.07, Cl 35.45, K 39.10, Cu 63.55, Ag 107.87, I 126.90, Pb 207.2
+  const MM = { CuSO4: 159.62, CuSO4p: 249.70, KI: 166.00, PbI2: 461.0, PbN: 331.2, AgNO3: 169.88, NaCl: 58.44, AgCl: 143.32, CuOH2: 97.57 };
+
+  // ================= CASES =================
+  // Each case: params() → random numbers; build(p) → testimony, evidence, the false statement(s), and the correct value
+  const CASES = [
+    { lo: '5.9', params: () => ({ m: rnd(2.00, 5.00, 2) }),
+      build: p => {
+        const nw = p.m / MM.CuSO4, nr = p.m / MM.CuSO4p;
+        return {
+          co: 'Locust Point Metalworks', name: 'Dr. Ruth Vance', role: 'Plating supervisor',
+          look: { skin: '#e7c3a0', suit: '#5f6a45', hair: '#8c8c8c', glasses: true, tie: '#c99a3b', bun: true },
+          brief: 'Locust Point sold a copper plating bath that came up short on copper. Dr. Vance says the bath got every bit of copper the contract required.',
+          stmts: [
+            { t: 'Locust Point needed copper ions for a plating bath, so we dissolved copper(II) sulfate in water.', press: 'Copper(II) sulfate is the standard source of Cu²⁺ for plating. We buy it as the blue crystals.' },
+            { t: `I weighed out ${f2(p.m)} g of the blue crystals from the stockroom bottle.`, press: 'Straight from the bottle on the shelf. You’ll find its label in your evidence file.' },
+            { t: `Copper(II) sulfate, CuSO₄, has a molar mass of 159.62 g/mol, so that’s ${sf(nw)} mol.`, press: 'Cu 63.55, S 32.07, four O at 16.00. Add them up: 159.62 g/mol. Check my arithmetic if you like.' },
+            { t: `So the bath received exactly ${sf(nw)} mol of copper ions, as the contract required.`, press: 'One Cu²⁺ per formula unit, so moles of copper sulfate equal moles of copper ions.', over: 'One Cu²⁺ per formula unit is right. This number comes from an earlier statement; break that one.' }
+          ],
+          flaw: [2],
+          ev: [
+            { id: 'label', ic: '🏷️', nm: 'Stockroom bottle label', body: 'Copper(II) sulfate <b>pentahydrate</b> · CuSO₄·5H₂O · formula weight <b>249.70 g/mol</b> · blue crystals' },
+            { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'Cu 63.55 · S 32.07 · O 16.00 · H 1.008 g/mol' },
+            { id: 'note', ic: '📓', nm: 'Notebook page', body: `Plating bath, line 2. Crystals weighed: ${f2(p.m)} g. Dissolved to 1.00 L.` }
+          ],
+          evOk: ['label'], evWrong: { mm: 'The molar masses agree with the witness’s 159.62. What exactly was in the bottle?', note: 'The notebook agrees with the witness’s mass. The mass isn’t the problem.' },
+          q: `How many moles of CuSO₄ were actually in ${f2(p.m)} g of the crystals?`, unit: 'mol', ans: nr,
+          diag: [[nw, 'That’s the witness’s number. It uses the molar mass of CuSO₄ without the water, but the crystals contain water.'],
+                 [p.m / (MM.CuSO4 + 18.02), 'You added one water. The label says <b>penta</b>hydrate: five.'],
+                 [p.m * MM.CuSO4p, 'Moles = mass ÷ molar mass, not mass × molar mass.']],
+          hint: 'Read the bottle label. Is the solid really plain CuSO₄?',
+          win: `The crystals are CuSO₄·5H₂O. Five waters add 90.08 g/mol, so ${f2(p.m)} g holds only <b>${sf(nr)} mol</b>, about ${Math.round(nr / nw * 100)}% of what Dr. Vance claimed.`
+        };
+      } },
+    { lo: '5.8', params: () => ({ m: rnd(1.50, 3.50, 2) }),
+      build: p => {
+        const n = p.m / MM.KI, wrong = n * MM.PbI2, right = n / 2 * MM.PbI2;
+        return {
+          co: 'Hampden Paint Company', name: 'Mr. Felix Orr', role: 'Pigment chemist',
+          look: { skin: '#c68f63', suit: '#2f6566', hair: '#2b2520', glasses: false, tie: '#a8432f', mustache: true },
+          brief: 'Hampden Paint promised a customer a batch of yellow pigment. The batch came in far lighter than promised. Mr. Orr says his calculation was perfect.',
+          stmts: [
+            { t: 'Hampden makes a bright yellow pigment, lead(II) iodide, by mixing lead(II) nitrate and potassium iodide solutions.', press: 'Two clear solutions in, a yellow solid out. A precipitation reaction.' },
+            { t: 'Our equation is balanced: Pb(NO₃)₂ + 2 KI → PbI₂ + 2 KNO₃.', press: 'One lead and two iodides on each side. Count them yourself.' },
+            { t: `We used ${f2(p.m)} g of potassium iodide, which is ${sf(n)} mol, with lead(II) nitrate in excess.`, press: 'KI is 166.00 g/mol. Lead nitrate was in excess, so the potassium iodide decides how much pigment we make.' },
+            { t: `One mole of KI makes one mole of PbI₂, so the batch should make ${sf(wrong)} g of pigment.`, press: 'PbI₂ is 461.0 g/mol. Moles of KI times 461.0. Simple.' }
+          ],
+          flaw: [3],
+          ev: [
+            { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'Pb(NO₃)₂(aq) + <b>2</b> KI(aq) → <b>1</b> PbI₂(s) + 2 KNO₃(aq)' },
+            { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'KI 166.00 · PbI₂ 461.0 · Pb(NO₃)₂ 331.2 g/mol' },
+            { id: 'note', ic: '📓', nm: 'Notebook page', body: `KI used: ${f2(p.m)} g. Pb(NO₃)₂ used: 4.00 g (in excess).` }
+          ],
+          evOk: ['eq'], evWrong: { mm: 'The molar masses are right, and so is the witness’s 461.0. The problem is how many moles of pigment he expects.', note: 'The notebook backs up his masses. Look at how the moles connect.' },
+          q: 'What mass of PbI₂ can the batch actually make?', unit: 'g', ans: right,
+          diag: [[wrong, 'That’s the witness’s 1 : 1 ratio. Check the coefficients.'],
+                 [n * 2 * MM.PbI2, 'Ratio flipped: 2 KI make 1 PbI₂, so divide moles of KI by 2.'],
+                 [n / 2, 'That’s moles of PbI₂. Convert to grams.']],
+          hint: 'Count the coefficients in the balanced equation. How many KI does one PbI₂ need?',
+          win: `Two KI make one PbI₂. ${sf(n)} mol of KI makes ${sf(n / 2)} mol of pigment: <b>${sf(right)} g</b>, half of what Mr. Orr promised.`
+        };
+      } },
+    { lo: '5.15', params: () => ({ a: rnd(2.00, 2.80, 2), b: rnd(1.20, 1.60, 2) }),
+      build: p => {
+        const nA = p.a / MM.AgNO3, nB = p.b / MM.NaCl, wrong = nB * MM.AgCl, right = nA * MM.AgCl;
+        return {
+          co: 'Fells Point Photo Supply', name: 'Dr. Imani Brooks', role: 'Quality director',
+          look: { skin: '#8d5a3b', suit: '#6e4a2e', hair: '#1f1a17', glasses: true, tie: '#f4ead6', curls: true },
+          brief: 'Fells Point Photo reported a terrible yield of silver chloride for its photo paper and blamed the supplier. Dr. Brooks defends the theoretical yield.',
+          stmts: [
+            { t: 'We coat photographic paper with silver chloride, made from silver nitrate and sodium chloride.', press: 'AgNO₃ + NaCl → AgCl + NaNO₃. Everything is one to one.' },
+            { t: `This batch mixed ${f2(p.a)} g of silver nitrate with ${f2(p.b)} g of sodium chloride.`, press: 'Both weighed on the same balance. The notebook page is in your file.' },
+            { t: 'We used fewer grams of sodium chloride, so sodium chloride ran out first. It was the limiting reactant.', press: `${f2(p.b)} g is less than ${f2(p.a)} g. The smaller amount runs out first. That’s common sense.` },
+            { t: `So our theoretical yield was ${sf(wrong)} g of silver chloride.`, press: 'Moles of sodium chloride times 143.32 g/mol for silver chloride.', over: 'Multiplying by 143.32 is right. The trouble is which reactant she started from; break that statement.' }
+          ],
+          flaw: [2],
+          ev: [
+            { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'AgNO₃ 169.88 · NaCl 58.44 · AgCl 143.32 g/mol' },
+            { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'AgNO₃(aq) + NaCl(aq) → AgCl(s) + NaNO₃(aq)' },
+            { id: 'note', ic: '📓', nm: 'Notebook page', body: `Silver nitrate: ${f2(p.a)} g. Sodium chloride: ${f2(p.b)} g.` }
+          ],
+          evOk: ['mm'], evWrong: { eq: 'The 1 : 1 ratio is right, and the witness agrees with it. What makes comparing grams misleading?', note: 'The notebook agrees with her masses. The masses aren’t the problem.' },
+          q: 'What is the real theoretical yield of AgCl?', unit: 'g', ans: right,
+          diag: [[wrong, 'That assumes sodium chloride runs out first. Compare moles, not grams.'],
+                 [nA, 'That’s moles of AgCl. Convert to grams.'],
+                 [p.a, 'Grams of silver nitrate are not grams of silver chloride. Convert to moles first.']],
+          hint: 'Reactants react mole for mole, not gram for gram. Convert both masses to moles.',
+          win: `${f2(p.a)} g of AgNO₃ is only ${sf(nA)} mol, while ${f2(p.b)} g of NaCl is ${sf(nB)} mol. Silver nitrate runs out first, so the yield is <b>${sf(right)} g</b>. Their yield wasn’t terrible; their prediction was.`
+        };
+      } },
+    { lo: '5.16', params: () => { const t = rnd(1.50, 2.50, 2), d = +(t * rnd(0.86, 0.95, 3)).toFixed(2); return { t, a: +(t * rnd(1.04, 1.12, 3)).toFixed(2), d, x: +(d + rnd(0.06, 0.12, 2)).toFixed(2) }; },
+      build: p => {
+        const pa = p.a / p.t * 100, pr = p.d / p.t * 100;
+        return {
+          co: 'Canton Agricultural Chemicals', name: 'Mr. Dale Kessler', role: 'Production lead',
+          look: { skin: '#f0cfae', suit: '#8a6d3b', hair: '#b5793c', glasses: false, tie: '#2f6566', hat: true },
+          brief: 'Canton advertises a “record-breaking” process for copper(II) hydroxide fungicide. The Board wants to see the data.',
+          stmts: [
+            { t: 'We make copper(II) hydroxide fungicide from copper(II) sulfate and sodium hydroxide.', press: 'CuSO₄ + 2 NaOH → Cu(OH)₂ + Na₂SO₄. A pale blue solid.' },
+            { t: `Our calculated theoretical yield was ${f2(p.t)} g of copper(II) hydroxide.`, press: 'Checked twice by our chemist. That number is solid.' },
+            { t: `We filtered out the blue solid and weighed it right off the filter paper: ${f2(p.a)} g.`, press: 'Why wait? The solid was right there. Letting it dry wastes a day.' },
+            { t: `That’s a ${pct(pa)}% yield. Our process makes more product than the chemistry predicts.`, press: 'Over one hundred percent. Our competitors can only dream of it.' }
+          ],
+          flaw: [2, 3],
+          ev: [
+            { id: 'note', ic: '📓', nm: 'Drying log', body: `Same sample, dried on the rack. Day 1: ${f2(p.x)} g. Day 2: ${f2(p.d)} g. Day 3: ${f2(p.d)} g (no change).` },
+            { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'CuSO₄(aq) + 2 NaOH(aq) → Cu(OH)₂(s) + Na₂SO₄(aq)' },
+            { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'CuSO₄ 159.62 · NaOH 40.00 · Cu(OH)₂ 97.57 g/mol' }
+          ],
+          evOk: ['note'], evWrong: { eq: 'The equation is fine. Nothing about the reaction lets it beat 100%. What else is in that solid?', mm: 'The molar masses back up the theoretical yield. Look at how the product was weighed.' },
+          q: 'Using the dried mass, what is the real percent yield?', unit: '%', ans: pr,
+          diag: [[pa, 'That’s the damp mass. Water is still in the solid.'],
+                 [p.x / p.t * 100, 'Not dry yet: the mass dropped again the next day. Use the constant mass.'],
+                 [p.d / p.t, 'Multiply by 100 for a percent.']],
+          hint: 'No reaction makes more product than the limiting reactant allows. What extra substance could be in a solid fresh off the filter?',
+          win: `More than 100% means something extra is in the solid. Here it’s water. Dried to constant mass, the yield is <b>${pct(pr)}%</b>.`
+        };
+      } },
+    { lo: '5.20', params: () => ({ M1: pick([2.00, 2.50, 3.00]), M2: pick([0.100, 0.150, 0.200, 0.250]), V2: pick([250, 500]) }),
+      build: p => {
+        const wrong = p.M1 * p.V2 / p.M2, right = p.M2 * p.V2 / p.M1;
+        return {
+          co: 'Mount Vernon Pharmacy', name: 'Ms. Nora Pike', role: 'Compounding pharmacist',
+          look: { skin: '#d7a77e', suit: '#a8432f', hair: '#4a2f1d', glasses: true, tie: '#fbf7ee', bun: true },
+          brief: 'A Mount Vernon order of potassium chloride solution was sent back. Ms. Pike says she followed the dilution formula exactly.',
+          stmts: [
+            { t: 'We dilute a concentrated potassium chloride stock to fill orders.', press: 'Concentrated stock saves shelf space. We dilute to order.' },
+            { t: `The stock bottle reads ${p.M1.toFixed(2)} M KCl.`, press: 'The label is in your file.' },
+            { t: `The order was ${p.V2} mL of ${p.M2.toFixed(3)} M KCl.`, press: 'Written right on the order slip.' },
+            { t: `M₁V₁ = M₂V₂, so V₁ = M₁V₂ ÷ M₂ = ${sf(wrong, 4)} mL of stock.`, press: 'I rearranged it myself. The formula never lies.' },
+            { t: `We measured that much stock and made it up to ${p.V2} mL in a volumetric flask.`, press: `A ${p.V2} mL volumetric flask, filled to the line.` }
+          ],
+          flaw: [3, 4],
+          ev: [
+            { id: 'ref', ic: '📘', nm: 'Dilution reference', body: 'M₁V₁ = M₂V₂ · (concentrated M × volume of stock) = (dilute M × final volume). The stock volume is always <b>smaller</b> than the final volume.' },
+            { id: 'flask', ic: '🧪', nm: 'Volumetric flask', body: `Class A volumetric flask · ${p.V2} mL to the line.` },
+            { id: 'label', ic: '🏷️', nm: 'Stock bottle label', body: `Potassium chloride solution · ${p.M1.toFixed(2)} M` }
+          ],
+          evOk: ['ref', 'flask'], evWrong: { label: 'The label agrees with her stock concentration. Look at what she did with it.' },
+          q: 'What volume of stock should she have measured?', unit: 'mL', ans: right,
+          diag: [[wrong, 'That’s the witness’s rearrangement. Solve M₁V₁ = M₂V₂ for V₁.'],
+                 [right / 1000, 'That’s in liters. The Board wants milliliters.']],
+          hint: `Could ${sf(wrong, 4)} mL of anything fit in a ${p.V2} mL flask?`,
+          win: `V₁ = M₂V₂ ÷ M₁ = <b>${sf(right, 3)} mL</b>. Her number was ${Math.round(wrong / right)} times too big; it couldn’t even fit in the flask.`
+        };
+      } },
+    { lo: '5.18–5.21', boss: true, params: () => { const V = pick([20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0]), M = pick([0.100, 0.125, 0.150, 0.175, 0.200, 0.225, 0.250]); const right = M * V / 1000 * MM.AgCl; return { V, M, act: +(right * rnd(0.90, 0.97, 3)).toFixed(3) }; },
+      build: p => {
+        const wrong = p.M * MM.AgCl, n = p.M * p.V / 1000, right = n * MM.AgCl, low = p.act / wrong * 100, real = p.act / right * 100;
+        return {
+          co: 'Harborview Analytical', name: 'Dr. Victor Hale', role: 'Chief chemist',
+          look: { skin: '#e9c9a8', suit: '#2b2520', hair: '#d8d2c4', glasses: true, tie: '#c99a3b', beard: true },
+          brief: 'The final case. Harborview says its new filters are faulty and wants the supplier banned from Maryland. Dr. Hale is the most confident witness the Board has heard.',
+          stmts: [
+            { t: 'Harborview tested a silver nitrate solution by precipitating all of its silver as silver chloride.', press: 'Add sodium chloride, filter, dry, weigh. Textbook gravimetric analysis.' },
+            { t: `The flask held ${p.V.toFixed(1)} mL of ${p.M.toFixed(3)} M silver nitrate.`, press: 'Volume from a pipet, concentration from the label. Both are in your file.' },
+            { t: 'Sodium chloride was added in excess.', press: 'We added it until no more solid formed, then a little extra.' },
+            { t: `${p.M.toFixed(3)} M means we had ${p.M.toFixed(3)} mol of silver nitrate.`, press: `M stands for moles. ${p.M.toFixed(3)} M, ${p.M.toFixed(3)} moles. Obviously.` },
+            { t: `AgNO₃ and AgCl are 1 : 1, so we expected ${sf(wrong)} g of AgCl. We collected only ${p.act.toFixed(3)} g, a ${pct(low)}% yield. The filters must be faulty.`, press: 'Our best analysts got the same result. It’s the equipment.', over: 'The 1 : 1 ratio is right. His expected mass comes from an earlier statement; break that one.' }
+          ],
+          flaw: [3],
+          ev: [
+            { id: 'ref', ic: '📘', nm: 'Molarity reference', body: 'Molarity (M) = moles of solute ÷ <b>liters</b> of solution. 1 L = 1000 mL.' },
+            { id: 'flask', ic: '🧪', nm: 'Pipet record', body: `Pipetted volume: ${p.V.toFixed(1)} mL of ${p.M.toFixed(3)} M AgNO₃` },
+            { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'AgNO₃ 169.88 · AgCl 143.32 g/mol' }
+          ],
+          evOk: ['ref', 'flask'], evWrong: { mm: 'The molar masses are right. What did he do with the concentration?' },
+          q: 'What mass of AgCl should Harborview have expected?', unit: 'g', ans: right,
+          diag: [[wrong, 'That treats molarity as moles. Molarity is moles <b>per liter</b>.'],
+                 [p.M * p.V * MM.AgCl, 'Convert mL to L before multiplying.'],
+                 [n, 'That’s moles of AgCl. Convert to grams.']],
+          hint: `Molarity is moles per liter. How many liters is ${p.V.toFixed(1)} mL?`,
+          win: `Only ${sf(n)} mol of AgNO₃, so the expected mass is <b>${sf(right)} g</b>. They collected ${p.act.toFixed(3)} g: a ${pct(real)}% yield. The filters were fine.`
+        };
+      } }
+  ];
+
+  // ================= MORE CASES (v2): two more witnesses for every slot, same LO, new company and chemistry =================
+  // Extra molar masses, from Mg 24.31, Ca 40.08, Ba 137.33, C 12.01, P 30.97, Cr 52.00, Br 79.90 plus the list above
+  Object.assign(MM, { MgSO4: 120.38, MgSO4h: 246.49, Na2CO3: 105.99, Na2CO3h: 286.15, Na3PO4: 163.94, Ca3PO42: 310.18, CaCl2: 110.98, K2CrO4: 194.20, Ag2CrO4: 331.74,
+    BaCl2: 208.23, Na2SO4: 142.05, BaSO4: 233.40, KBr: 119.00, AgBr: 187.77, CaCO3: 100.09, MgCl2: 95.21, MgOH2: 58.33 });
+  const EXTRA = [
+    // ---- slot 1 · 5.9 · hydrate ignored ----
+    [
+      { lo: '5.9', params: () => ({ m: rnd(3.00, 6.00, 2) }),
+        build: p => {
+          const nw = p.m / MM.MgSO4, nr = p.m / MM.MgSO4h;
+          return {
+            co: 'Waverly Garden Supply', name: 'Mrs. Opal Whitfield', role: 'Fertilizer blender',
+            look: { skin: '#f0cfae', suit: '#4f6b3a', hair: '#c9c2b5', glasses: true, tie: '#e8d7a8', bun: true },
+            brief: 'Waverly sells a magnesium plant tonic. A nursery tested it and found far less magnesium than the label promised. Mrs. Whitfield says she measured every batch to the milligram.',
+            stmts: [
+              { t: 'Our tonic gives tomato plants magnesium, so we dissolve magnesium sulfate in water.', press: 'Magnesium sulfate. Gardeners call it Epsom salt. It dissolves completely.' },
+              { t: `For each jug I weigh ${f2(p.m)} g of the Epsom salt crystals from the sack.`, press: 'Right out of the sack in the back room. The sack label is in your file.' },
+              { t: `Magnesium sulfate, MgSO₄, is 120.38 g/mol, so each jug holds ${sf(nw)} mol of it.`, press: 'Mg 24.31, S 32.07, four O at 16.00. That adds to 120.38. I checked it twice.' },
+              { t: `One Mg²⁺ per formula unit, so every jug delivers ${sf(nw)} mol of magnesium, just as the label says.`, press: 'One magnesium in every MgSO₄. Simple.', over: 'One Mg²⁺ per formula unit is right. Her number comes from an earlier statement; break that one.' }
+            ],
+            flaw: [2],
+            ev: [
+              { id: 'label', ic: '🏷️', nm: 'Sack label', body: 'Epsom salt · magnesium sulfate <b>heptahydrate</b> · MgSO₄·7H₂O · formula weight <b>246.49 g/mol</b>' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'Mg 24.31 · S 32.07 · O 16.00 · H 1.008 g/mol' },
+              { id: 'note', ic: '📓', nm: 'Batch card', body: `Jug #14. Crystals weighed: ${f2(p.m)} g. Dissolved to 1.00 L.` }
+            ],
+            evOk: ['label'], evWrong: { mm: 'The atomic masses agree with her 120.38. What was really in the sack?', note: 'The batch card agrees with her mass. The mass isn’t the problem.' },
+            q: `How many moles of magnesium are actually in ${f2(p.m)} g of the crystals?`, unit: 'mol', ans: nr,
+            diag: [[nw, 'That’s the witness’s number. Epsom salt crystals contain water, so 120.38 g/mol is too small.'],
+                   [p.m / (MM.MgSO4 + 18.02), 'You added one water. The label says <b>hepta</b>hydrate: seven.'],
+                   [p.m * MM.MgSO4h, 'Moles = mass ÷ molar mass, not mass × molar mass.']],
+            hint: 'Read the sack label. Is Epsom salt really plain MgSO₄?',
+            win: `Epsom salt is MgSO₄·7H₂O. Seven waters add 126.11 g/mol, so ${f2(p.m)} g holds only <b>${sf(nr)} mol</b>, about ${Math.round(nr / nw * 100)}% of the magnesium on her label.`
+          };
+        } },
+      { lo: '5.9', params: () => ({ m: rnd(4.00, 8.00, 2) }),
+        build: p => {
+          const nw = p.m / MM.Na2CO3, nr = p.m / MM.Na2CO3h;
+          return {
+            co: 'Highlandtown Steam Laundry', name: 'Mr. Gus Novak', role: 'Wash-room foreman',
+            look: { skin: '#e3b28c', suit: '#3c4f73', hair: '#5a3a24', glasses: false, tie: '#c99a3b', mustache: true },
+            brief: 'Highlandtown promised hotels that its wash water is softened with a full dose of carbonate. The water came out hard. Mr. Novak says the dose was perfect.',
+            stmts: [
+              { t: 'We soften wash water with sodium carbonate. The carbonate ions pull calcium out of hard water.', press: 'Washing soda. Calcium carbonate drops out, and the soap works again.' },
+              { t: `Each tub gets ${f2(p.m)} g of washing-soda crystals from the drum.`, press: 'Scooped and weighed. The drum’s label is in your file.' },
+              { t: `Sodium carbonate, Na₂CO₃, is 105.99 g/mol, so each tub gets ${sf(nw)} mol of carbonate.`, press: 'Two sodium, one carbon, three oxygen: 105.99. One carbonate ion per formula unit.' },
+              { t: `${sf(nw)} mol of carbonate softens the whole tub, as we promised the hotels.`, press: 'That much carbonate takes out the calcium in a full tub.', over: 'That conclusion follows from the moles. The moles come from an earlier statement; break that one.' }
+            ],
+            flaw: [2],
+            ev: [
+              { id: 'label', ic: '🏷️', nm: 'Drum label', body: 'Washing soda · sodium carbonate <b>decahydrate</b> · Na₂CO₃·10H₂O · formula weight <b>286.15 g/mol</b> · clear crystals' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'Na 22.99 · C 12.01 · O 16.00 · H 1.008 g/mol' },
+              { id: 'note', ic: '📓', nm: 'Tub log', body: `Tub 3, Monday. Crystals weighed: ${f2(p.m)} g.` }
+            ],
+            evOk: ['label'], evWrong: { mm: 'The atomic masses give his 105.99. What was really in the drum?', note: 'The log agrees with his mass. The mass isn’t the problem.' },
+            q: `How many moles of carbonate are actually in ${f2(p.m)} g of the crystals?`, unit: 'mol', ans: nr,
+            diag: [[nw, 'That’s the witness’s number. Washing-soda crystals contain water, so 105.99 g/mol is too small.'],
+                   [p.m / (MM.Na2CO3 + 18.02), 'You added one water. The label says <b>deca</b>hydrate: ten.'],
+                   [p.m * MM.Na2CO3h, 'Moles = mass ÷ molar mass, not mass × molar mass.']],
+            hint: 'Read the drum label. Is washing soda really plain Na₂CO₃?',
+            win: `Washing soda is Na₂CO₃·10H₂O, and ten waters are 180.16 g/mol. ${f2(p.m)} g holds only <b>${sf(nr)} mol</b> of carbonate, only ${Math.round(nr / nw * 100)}% of what he claimed.`
+          };
+        } }
+    ],
+    // ---- slot 2 · 5.8 · wrong mole ratio ----
+    [
+      { lo: '5.8', params: () => ({ m: rnd(2.00, 4.00, 2) }),
+        build: p => {
+          const n = p.m / MM.Na3PO4, wrong = n * MM.Ca3PO42, right = n / 2 * MM.Ca3PO42;
+          return {
+            co: 'Fairfield Fertilizer Works', name: 'Mr. Amos Grady', role: 'Process chemist',
+            look: { skin: '#a86f4c', suit: '#6b5b3e', hair: '#2b2520', glasses: true, tie: '#5f6a45' },
+            brief: 'Fairfield promised a farm cooperative a batch of calcium phosphate. The batch weighed half what was promised. Mr. Grady says his arithmetic is flawless.',
+            stmts: [
+              { t: 'We precipitate calcium phosphate, Ca₃(PO₄)₂, from calcium chloride and sodium phosphate solutions.', press: 'A white solid falls out. Farmers want it for the phosphorus.' },
+              { t: 'The balanced equation is 3 CaCl₂ + 2 Na₃PO₄ → Ca₃(PO₄)₂ + 6 NaCl.', press: 'Three calciums, two phosphates, on both sides. Count them.' },
+              { t: `We used ${f2(p.m)} g of sodium phosphate, ${sf(n)} mol, with calcium chloride in excess.`, press: 'Na₃PO₄ is 163.94 g/mol. Calcium chloride was in excess, so phosphate decides the yield.' },
+              { t: `Each mole of sodium phosphate gives a mole of calcium phosphate, so we promised ${sf(wrong)} g.`, press: 'Ca₃(PO₄)₂ is 310.18 g/mol. Moles of phosphate times 310.18.' }
+            ],
+            flaw: [3],
+            ev: [
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: '3 CaCl₂(aq) + <b>2</b> Na₃PO₄(aq) → <b>1</b> Ca₃(PO₄)₂(s) + 6 NaCl(aq)' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'Na₃PO₄ 163.94 · CaCl₂ 110.98 · Ca₃(PO₄)₂ 310.18 g/mol' },
+              { id: 'note', ic: '📓', nm: 'Batch sheet', body: `Na₃PO₄ used: ${f2(p.m)} g. CaCl₂ used: 6.00 g (in excess).` }
+            ],
+            evOk: ['eq'], evWrong: { mm: 'The molar masses are right, and so is his 310.18. The problem is how many moles of product he expects.', note: 'The batch sheet backs up his masses. Look at how the moles connect.' },
+            q: 'What mass of Ca₃(PO₄)₂ can the batch actually make?', unit: 'g', ans: right,
+            diag: [[wrong, 'That’s the witness’s 1 : 1 ratio. Check the coefficients.'],
+                   [n * 2 * MM.Ca3PO42, 'Ratio flipped: 2 Na₃PO₄ make 1 Ca₃(PO₄)₂, so divide by 2.'],
+                   [n / 2, 'That’s moles of calcium phosphate. Convert to grams.']],
+            hint: 'Count the coefficients. How many Na₃PO₄ does one Ca₃(PO₄)₂ need?',
+            win: `Two Na₃PO₄ make one Ca₃(PO₄)₂. ${sf(n)} mol of phosphate gives ${sf(n / 2)} mol of product: <b>${sf(right)} g</b>, half of Mr. Grady’s promise.`
+          };
+        } },
+      { lo: '5.8', params: () => ({ m: rnd(1.50, 3.00, 2) }),
+        build: p => {
+          const n = p.m / MM.AgNO3, wrong = n * MM.Ag2CrO4, right = n / 2 * MM.Ag2CrO4;
+          return {
+            co: 'Bolton Hill Art Glass', name: 'Miss Celeste Arnaud', role: 'Stain maker',
+            look: { skin: '#f2d4b8', suit: '#7a3b52', hair: '#a8432f', glasses: false, tie: '#c99a3b', curls: true },
+            brief: 'Bolton Hill sold a church enough red-brown glass stain for a rose window. Half the window went unstained. Miss Arnaud insists the batch was big enough.',
+            stmts: [
+              { t: 'Our red-brown stain is silver chromate, made from silver nitrate and potassium chromate.', press: 'Yellow solution plus a clear one, and a brick-red solid appears.' },
+              { t: 'The equation balances: 2 AgNO₃ + K₂CrO₄ → Ag₂CrO₄ + 2 KNO₃.', press: 'Two silvers, one chromate, both sides.' },
+              { t: `I used ${f2(p.m)} g of silver nitrate, ${sf(n)} mol, with potassium chromate in excess.`, press: 'AgNO₃ is 169.88 g/mol. Silver is the expensive one, so chromate goes in excess.' },
+              { t: `One mole of silver nitrate makes one mole of silver chromate, so we made ${sf(wrong)} g of stain.`, press: 'Ag₂CrO₄ is 331.74 g/mol. Multiply.' }
+            ],
+            flaw: [3],
+            ev: [
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: '<b>2</b> AgNO₃(aq) + K₂CrO₄(aq) → <b>1</b> Ag₂CrO₄(s) + 2 KNO₃(aq)' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'AgNO₃ 169.88 · K₂CrO₄ 194.20 · Ag₂CrO₄ 331.74 g/mol' },
+              { id: 'note', ic: '📓', nm: 'Studio notebook', body: `Silver nitrate: ${f2(p.m)} g. Potassium chromate: 3.00 g (excess).` }
+            ],
+            evOk: ['eq'], evWrong: { mm: 'Her molar masses are right. The trouble is the moles of product.', note: 'The notebook agrees with her masses. Look at how the moles connect.' },
+            q: 'What mass of Ag₂CrO₄ did the batch actually make?', unit: 'g', ans: right,
+            diag: [[wrong, 'That’s the witness’s 1 : 1 ratio. Check the coefficients.'],
+                   [n * 2 * MM.Ag2CrO4, 'Ratio flipped: 2 AgNO₃ make 1 Ag₂CrO₄, so divide by 2.'],
+                   [n / 2, 'That’s moles of silver chromate. Convert to grams.']],
+            hint: 'How many silver atoms are in one Ag₂CrO₄? Where does each one come from?',
+            win: `Each Ag₂CrO₄ needs two silvers, so ${sf(n)} mol of AgNO₃ makes ${sf(n / 2)} mol: <b>${sf(right)} g</b>. Half the stain, half the window.`
+          };
+        } }
+    ],
+    // ---- slot 3 · 5.15 · limiting reactant judged by grams ----
+    [
+      { lo: '5.15', params: () => { const b = rnd(2.20, 2.80, 2); return { b, a: +(b * rnd(1.08, 1.36, 3)).toFixed(2) }; },
+        build: p => {
+          const nA = p.a / MM.BaCl2, nB = p.b / MM.Na2SO4, wrong = nB * MM.BaSO4, right = nA * MM.BaSO4;
+          return {
+            co: 'Eutaw Street X-Ray Supply', name: 'Dr. Harold Pruitt', role: 'Laboratory director',
+            look: { skin: '#e9c9a8', suit: '#46505a', hair: '#8c8c8c', glasses: true, tie: '#a8432f', beard: true },
+            brief: 'Eutaw Street makes barium sulfate for X-ray contrast. Its batches keep falling short of the theoretical yield, and Dr. Pruitt blames sloppy technicians.',
+            stmts: [
+              { t: 'We make barium sulfate from barium chloride and sodium sulfate.', press: 'BaCl₂ + Na₂SO₄ → BaSO₄ + 2 NaCl. One to one for the barium sulfate.' },
+              { t: `This batch used ${f2(p.a)} g of barium chloride and ${f2(p.b)} g of sodium sulfate.`, press: 'Weighed on the analytical balance. See the batch record.' },
+              { t: 'There was less sodium sulfate by mass, so sodium sulfate was the limiting reactant.', press: `${f2(p.b)} g against ${f2(p.a)} g. The lighter pile runs out first.` },
+              { t: `So the theoretical yield was ${sf(wrong)} g of barium sulfate.`, press: 'Moles of sodium sulfate times 233.40 g/mol.', over: 'Multiplying by 233.40 is right. The trouble is which reactant he started from; break that statement.' }
+            ],
+            flaw: [2],
+            ev: [
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'BaCl₂ 208.23 · Na₂SO₄ 142.05 · BaSO₄ 233.40 g/mol' },
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'BaCl₂(aq) + Na₂SO₄(aq) → BaSO₄(s) + 2 NaCl(aq)' },
+              { id: 'note', ic: '📓', nm: 'Batch record', body: `Barium chloride: ${f2(p.a)} g. Sodium sulfate: ${f2(p.b)} g.` }
+            ],
+            evOk: ['mm'], evWrong: { eq: 'The 1 : 1 ratio is right. What makes comparing grams misleading?', note: 'The record agrees with his masses. The masses aren’t the problem.' },
+            q: 'What is the real theoretical yield of BaSO₄?', unit: 'g', ans: right,
+            diag: [[wrong, 'That assumes sodium sulfate runs out first. Compare moles, not grams.'],
+                   [nA, 'That’s moles of BaSO₄. Convert to grams.'],
+                   [p.a, 'Grams of barium chloride are not grams of barium sulfate. Convert to moles first.']],
+            hint: 'Reactants react mole for mole, not gram for gram. Convert both masses to moles.',
+            win: `${f2(p.a)} g of BaCl₂ is only ${sf(nA)} mol; ${f2(p.b)} g of Na₂SO₄ is ${sf(nB)} mol. Barium chloride runs out first: <b>${sf(right)} g</b>. The technicians were fine.`
+          };
+        } },
+      { lo: '5.15', params: () => { const b = rnd(1.50, 2.00, 2); return { b, a: +(b * rnd(1.10, 1.35, 3)).toFixed(2) }; },
+        build: p => {
+          const nA = p.a / MM.AgNO3, nB = p.b / MM.KBr, wrong = nB * MM.AgBr, right = nA * MM.AgBr;
+          return {
+            co: 'Mount Royal Film Laboratory', name: 'Mr. Leon Fischer', role: 'Emulsion chemist',
+            look: { skin: '#d9b08c', suit: '#2f3b52', hair: '#1f1a17', glasses: false, tie: '#f4ead6', hat: true },
+            brief: 'Mount Royal makes silver bromide for camera film. It reported a poor yield and wants its supplier fined. Mr. Fischer defends the expected yield.',
+            stmts: [
+              { t: 'Film emulsion needs silver bromide, which we make from silver nitrate and potassium bromide.', press: 'AgNO₃ + KBr → AgBr + KNO₃. Pale yellow solid, in the dark room.' },
+              { t: `The batch used ${f2(p.a)} g of silver nitrate and ${f2(p.b)} g of potassium bromide.`, press: 'Weighed by our best technician. The log is in your file.' },
+              { t: 'Potassium bromide was the smaller mass, so it was the limiting reactant.', press: `${f2(p.b)} g is less than ${f2(p.a)} g. It runs out first.` },
+              { t: `That gives a theoretical yield of ${sf(wrong)} g of silver bromide.`, press: 'Moles of potassium bromide times 187.77 g/mol.', over: 'Multiplying by 187.77 is right. Which reactant did he start from? Break that statement.' }
+            ],
+            flaw: [2],
+            ev: [
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'AgNO₃ 169.88 · KBr 119.00 · AgBr 187.77 g/mol' },
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'AgNO₃(aq) + KBr(aq) → AgBr(s) + KNO₃(aq)' },
+              { id: 'note', ic: '📓', nm: 'Darkroom log', body: `Silver nitrate: ${f2(p.a)} g. Potassium bromide: ${f2(p.b)} g.` }
+            ],
+            evOk: ['mm'], evWrong: { eq: 'The 1 : 1 ratio is right. What makes comparing grams misleading?', note: 'The log agrees with his masses.' },
+            q: 'What is the real theoretical yield of AgBr?', unit: 'g', ans: right,
+            diag: [[wrong, 'That assumes potassium bromide runs out first. Compare moles, not grams.'],
+                   [nA, 'That’s moles of AgBr. Convert to grams.'],
+                   [p.a, 'Grams of silver nitrate are not grams of silver bromide. Convert to moles first.']],
+            hint: 'A heavy formula means fewer moles per gram. Convert both masses to moles.',
+            win: `${f2(p.a)} g of AgNO₃ is ${sf(nA)} mol, but ${f2(p.b)} g of KBr is ${sf(nB)} mol. Silver nitrate runs out first: <b>${sf(right)} g</b> of AgBr.`
+          };
+        } }
+    ],
+    // ---- slot 4 · 5.16 · percent yield / atom economy ----
+    [
+      { lo: '5.16', params: () => { const t = rnd(2.00, 3.00, 2), d = +(t * rnd(0.85, 0.94, 3)).toFixed(2); return { t, a: +(t * rnd(1.05, 1.14, 3)).toFixed(2), d, x: +(d + rnd(0.07, 0.14, 2)).toFixed(2) }; },
+        build: p => {
+          const pa = p.a / p.t * 100, pr = p.d / p.t * 100;
+          return {
+            co: 'Brooklyn Park Chalk Works', name: 'Mrs. Edna Rourke', role: 'Plant manager',
+            look: { skin: '#e7c3a0', suit: '#5a4a6b', hair: '#6b4a2e', glasses: true, tie: '#e8d7a8', bun: true },
+            brief: 'Brooklyn Park claims its new process makes more calcium carbonate than the chemistry allows. The Board has questions.',
+            stmts: [
+              { t: 'We make precipitated calcium carbonate from calcium chloride and sodium carbonate.', press: 'CaCl₂ + Na₂CO₃ → CaCO₃ + 2 NaCl. Fine white chalk.' },
+              { t: `The theoretical yield for this batch is ${f2(p.t)} g of calcium carbonate.`, press: 'Our chemist worked it out from the limiting reactant.' },
+              { t: `We scraped the chalk off the filter and weighed it straight away: ${f2(p.a)} g.`, press: 'Why wait around? It was right there on the filter.' },
+              { t: `That is a ${pct(pa)}% yield, a record for the industry.`, press: 'More than one hundred percent. Our secret method.' }
+            ],
+            flaw: [2, 3],
+            ev: [
+              { id: 'note', ic: '📓', nm: 'Drying log', body: `Same chalk, oven-dried. Weighing 1: ${f2(p.x)} g. Weighing 2: ${f2(p.d)} g. Weighing 3: ${f2(p.d)} g (no change).` },
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'CaCl₂(aq) + Na₂CO₃(aq) → CaCO₃(s) + 2 NaCl(aq)' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'CaCl₂ 110.98 · Na₂CO₃ 105.99 · CaCO₃ 100.09 g/mol' }
+            ],
+            evOk: ['note'], evWrong: { eq: 'The equation is fine; no reaction beats 100%. What else is in that chalk?', mm: 'The molar masses back up the theoretical yield. Look at how the chalk was weighed.' },
+            q: 'Using the dried mass, what is the real percent yield?', unit: '%', ans: pr,
+            diag: [[pa, 'That’s the wet mass. Water is still in the chalk.'],
+                   [p.x / p.t * 100, 'Not dry yet: the mass dropped again on the next weighing. Use the constant mass.'],
+                   [p.d / p.t, 'Multiply by 100 for a percent.']],
+            hint: 'A yield over 100% means something extra is being weighed. What could a solid fresh off a wet filter contain?',
+            win: `The extra mass was water. Dried to constant mass, the yield is <b>${pct(pr)}%</b>: good, but not a miracle.`
+          };
+        } },
+      { lo: '5.16', params: () => { const t = rnd(1.50, 2.50, 2); return { t, d: +(t * rnd(0.90, 0.97, 3)).toFixed(2) }; },
+        build: p => {
+          const py = p.d / p.t * 100, ae = MM.MgOH2 / (MM.MgOH2 + 2 * MM.NaCl) * 100;
+          return {
+            co: 'Patterson Park Remedies', name: 'Mr. Silas Booker', role: 'Antacid maker',
+            look: { skin: '#7a4a30', suit: '#2f6566', hair: '#1f1a17', glasses: true, tie: '#c99a3b', mustache: true },
+            brief: 'Patterson Park advertises its milk of magnesia as “the zero-waste antacid.” A competitor filed a complaint. Mr. Booker says the numbers prove it.',
+            stmts: [
+              { t: 'We make magnesium hydroxide, the antacid, from magnesium chloride and sodium hydroxide.', press: 'MgCl₂ + 2 NaOH → Mg(OH)₂ + 2 NaCl. The solid is our product.' },
+              { t: `Our theoretical yield was ${f2(p.t)} g, and we collected ${f2(p.d)} g after drying to constant mass.`, press: 'Dried and re-weighed until it stopped changing. We do it properly.' },
+              { t: `That is a ${pct(py)}% yield.`, press: 'Actual over theoretical, times one hundred.' },
+              { t: `A ${pct(py)}% yield means ${pct(py)}% of the reactant atoms end up in our product. Almost nothing is wasted.`, press: 'High yield, low waste. Same thing.' }
+            ],
+            flaw: [3],
+            ev: [
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'MgCl₂(aq) + 2 NaOH(aq) → Mg(OH)₂(s) + <b>2 NaCl(aq)</b> (sodium chloride is discarded)' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'MgCl₂ 95.21 · NaOH 40.00 · Mg(OH)₂ 58.33 · NaCl 58.44 g/mol' },
+              { id: 'ref', ic: '📘', nm: 'Atom economy reference', body: 'Atom economy = mass of desired product ÷ total mass of <b>all</b> products × 100 (using the balanced equation).' }
+            ],
+            evOk: ['eq', 'ref', 'mm'], evWrong: {},
+            q: 'What is the atom economy of this process?', unit: '%', ans: ae,
+            diag: [[py, 'That’s the percent yield. Atom economy compares the desired product with all the products in the equation.'],
+                   [MM.MgOH2 / (MM.MgOH2 + MM.NaCl) * 100, 'The equation makes <b>2</b> NaCl. Count both in the total.'],
+                   [MM.MgOH2 / (2 * MM.NaCl) * 100, 'The denominator is all the products, including the Mg(OH)₂ itself.'],
+                   [ae / 100, 'Multiply by 100 for a percent.']],
+            hint: 'Percent yield and atom economy answer different questions. What else does this reaction make besides the antacid?',
+            win: `Percent yield says how much of the possible product he collected. Atom economy says how much of the product mass is the thing he wants: 58.33 ÷ (58.33 + 2 × 58.44) = <b>${pct(ae)}%</b>. Two-thirds of the mass leaves as salt water.`
+          };
+        } }
+    ],
+    // ---- slot 5 · 5.20 · dilution ----
+    [
+      { lo: '5.20', params: () => ({ M1: pick([3.00, 4.00, 5.00]), V2: pick([250, 500, 1000]) }),
+        build: p => {
+          const M2 = 0.154, V1 = M2 * p.V2 / p.M1, real = p.M1 * V1 / (V1 + p.V2);
+          return {
+            co: 'Roland Park Clinic Supply', name: 'Mrs. Ida Lindqvist', role: 'Solutions technician',
+            look: { skin: '#f2d4b8', suit: '#4a6b8a', hair: '#d8c27a', glasses: false, tie: '#fbf7ee', bun: true },
+            brief: 'Roland Park ships 0.154 M saline to clinics. A clinic measured it and found it too dilute. Mrs. Lindqvist says she used the dilution formula exactly.',
+            stmts: [
+              { t: 'We make 0.154 M saline by diluting a concentrated sodium chloride stock.', press: '0.154 M is the concentration of normal saline.' },
+              { t: `Our stock is ${p.M1.toFixed(2)} M NaCl.`, press: 'Straight from the stock label.' },
+              { t: `For ${p.V2} mL of saline, M₁V₁ = M₂V₂ gives V₁ = ${sf(V1, 3)} mL of stock.`, press: `0.154 × ${p.V2} ÷ ${p.M1.toFixed(2)}. Check it.`, over: 'Her calculation is right this time. Look at what she did with the stock.' },
+              { t: `I poured the ${sf(V1, 3)} mL of stock into ${p.V2} mL of distilled water. That’s ${p.V2} mL of 0.154 M saline.`, press: `${p.V2} mL of water, measured carefully in a cylinder.` }
+            ],
+            flaw: [3],
+            ev: [
+              { id: 'ref', ic: '📘', nm: 'Dilution reference', body: 'In M₁V₁ = M₂V₂, V₂ is the <b>final volume of the solution</b>: stock plus water. Add water <b>up to</b> V₂.' },
+              { id: 'log', ic: '🧪', nm: 'Mixing log', body: `Distilled water measured: ${p.V2} mL. Stock added to the water: ${sf(V1, 3)} mL.` },
+              { id: 'label', ic: '🏷️', nm: 'Stock label', body: `Sodium chloride solution · ${p.M1.toFixed(2)} M` }
+            ],
+            evOk: ['ref', 'log'], evWrong: { label: 'The label agrees with her stock concentration. Look at how she mixed it.' },
+            q: 'What concentration of NaCl did the clinic actually receive?', unit: 'M', ans: real,
+            diag: [[M2, 'That’s what was ordered. Her final volume wasn’t the volume she ordered.'],
+                   [p.M1 * p.V2 / (V1 + p.V2), 'Moles of NaCl come from the stock: M₁ × V₁, not M₁ × V₂.'],
+                   [real * 1000, 'Keep the units in mol/L.']],
+            hint: `How much liquid was in the bottle at the end: ${p.V2} mL, or more?`,
+            win: `The bottle held ${sf(V1 + p.V2, 4)} mL, not ${p.V2} mL. Same moles, more volume: <b>${sf(real)} M</b>. She should have added water <i>up to</i> ${p.V2} mL.`
+          };
+        } },
+      { lo: '5.20', params: () => ({ M1: pick([1.00, 1.20, 1.50, 2.00]), V1: pick([20.0, 25.0, 40.0, 50.0]), V2: pick([250, 500]) }),
+        build: p => {
+          const M2 = p.M1 * p.V1 / p.V2, n = p.M1 * p.V1 / 1000, wrong = M2 * p.V1 / 1000;
+          return {
+            co: 'Pigtown Plating & Polish', name: 'Mr. Wendell Hayes', role: 'Tank supervisor',
+            look: { skin: '#c68f63', suit: '#5f4a3a', hair: '#8c8c8c', glasses: true, tie: '#7fb6d6', beard: true },
+            brief: 'Pigtown charged a customer for a plating tank, then said the tank held far less copper than the customer paid for. Mr. Hayes says water “uses up” copper.',
+            stmts: [
+              { t: 'We fill plating tanks by diluting a concentrated copper(II) sulfate stock.', press: 'Concentrated stock, then water. Standard practice.' },
+              { t: `We took ${p.V1.toFixed(1)} mL of ${p.M1.toFixed(2)} M stock and diluted it to ${p.V2} mL. That makes it ${sf(M2)} M.`, press: `M₁V₁ = M₂V₂: ${p.M1.toFixed(2)} × ${p.V1.toFixed(1)} ÷ ${p.V2}.`, over: 'His diluted concentration is right. Look at what he says about the moles.' },
+              { t: `Adding water costs copper. The tank holds ${sf(M2)} M × ${(p.V1 / 1000).toFixed(4)} L = ${sf(wrong)} mol of Cu²⁺, less than the stock had.`, press: 'More water, less copper. Everyone knows that.' },
+              { t: `So we billed for ${sf(wrong)} mol. That’s honest.`, press: 'We only bill for what’s in the tank.', over: 'The bill follows from his moles. Break the statement where the moles go wrong.' }
+            ],
+            flaw: [2],
+            ev: [
+              { id: 'ref', ic: '📘', nm: 'Dilution reference', body: 'Diluting adds solvent only. <b>Moles of solute before = moles after</b>: M₁V₁ = M₂V₂.' },
+              { id: 'tank', ic: '🧪', nm: 'Tank record', body: `Stock added: ${p.V1.toFixed(1)} mL of ${p.M1.toFixed(2)} M CuSO₄. Final volume: ${p.V2} mL.` },
+              { id: 'label', ic: '🏷️', nm: 'Stock label', body: `Copper(II) sulfate solution · ${p.M1.toFixed(2)} M` }
+            ],
+            evOk: ['ref', 'tank'], evWrong: { label: 'The label agrees with his stock. Look at what he did with the volumes.' },
+            q: 'How many moles of Cu²⁺ are in the tank?', unit: 'mol', ans: n,
+            diag: [[wrong, 'That’s the witness’s number: the diluted concentration times the stock volume. Match each concentration with its own volume.'],
+                   [p.M1 * p.V1, 'Convert mL to L first.'],
+                   [M2, 'That’s the concentration, not the moles.']],
+            hint: 'Does adding water add or remove any copper ions?',
+            win: `Water doesn’t remove copper. The tank holds what the stock held: ${p.M1.toFixed(2)} M × ${(p.V1 / 1000).toFixed(4)} L = <b>${sf(n)} mol</b>, the same as ${sf(M2)} M × ${(p.V2 / 1000).toFixed(3)} L.`
+          };
+        } }
+    ],
+    // ---- slot 6 · 5.18–5.21 · final case ----
+    [
+      { lo: '5.18–5.21', boss: true, params: () => { const V = pick([20.0, 25.0, 30.0, 40.0, 50.0]), M = pick([0.100, 0.120, 0.150, 0.180, 0.200]); const right = M * V / 1000 * MM.BaSO4; return { V, M, act: +(right * rnd(0.90, 0.97, 3)).toFixed(3) }; },
+        build: p => {
+          const wrong = p.M * p.V * MM.BaSO4, n = p.M * p.V / 1000, right = n * MM.BaSO4, low = p.act / wrong * 100, real = p.act / right * 100;
+          return {
+            co: 'Curtis Creek Water Authority', name: 'Dr. Margaret Coyle', role: 'Chief analyst',
+            look: { skin: '#e9c9a8', suit: '#3b2f4a', hair: '#d8d2c4', glasses: true, tie: '#c99a3b', bun: true },
+            brief: 'The final case. Curtis Creek says its new analytical balance is broken and wants the maker barred from Maryland. Dr. Coyle has never lost a hearing.',
+            stmts: [
+              { t: 'We checked a sodium sulfate standard by precipitating all of its sulfate as barium sulfate.', press: 'Add barium chloride, filter, dry, weigh. Classic gravimetric analysis.' },
+              { t: `The flask held ${p.V.toFixed(1)} mL of ${p.M.toFixed(3)} M sodium sulfate.`, press: 'Pipetted volume, labeled concentration. Both in your file.' },
+              { t: 'Barium chloride was added in excess.', press: 'Until no more solid formed, then a little more.' },
+              { t: `Moles of sodium sulfate = M × V = ${p.M.toFixed(3)} × ${p.V.toFixed(1)} = ${sf(p.M * p.V)} mol.`, press: 'Molarity times volume. Every student knows it.' },
+              { t: `Sulfate and barium sulfate are 1 : 1, so we expected ${sf(wrong)} g. We weighed ${p.act.toFixed(3)} g, a ${low.toPrecision(2)}% yield. The balance is broken.`, press: 'Three analysts, the same result. It’s the balance.', over: 'The 1 : 1 ratio is right. Her expected mass comes from an earlier statement; break that one.' }
+            ],
+            flaw: [3],
+            ev: [
+              { id: 'ref', ic: '📘', nm: 'Molarity reference', body: 'Molarity (M) = moles of solute ÷ <b>liters</b> of solution. 1 L = 1000 mL.' },
+              { id: 'flask', ic: '🧪', nm: 'Pipet record', body: `Pipetted volume: ${p.V.toFixed(1)} <b>mL</b> of ${p.M.toFixed(3)} M Na₂SO₄` },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'Na₂SO₄ 142.05 · BaSO₄ 233.40 g/mol' }
+            ],
+            evOk: ['ref', 'flask'], evWrong: { mm: 'The molar masses are right. Look at the units in her M × V.' },
+            q: 'What mass of BaSO₄ should Curtis Creek have expected?', unit: 'g', ans: right,
+            diag: [[wrong, 'That multiplies by milliliters. Molarity is moles per <b>liter</b>.'],
+                   [p.M * MM.BaSO4, 'That treats the molarity as moles. Multiply by the volume in liters.'],
+                   [n, 'That’s moles of BaSO₄. Convert to grams.']],
+            hint: `M × V gives moles only when V is in liters. What is ${p.V.toFixed(1)} mL in liters?`,
+            win: `${p.V.toFixed(1)} mL is ${(p.V / 1000).toFixed(4)} L, so there were ${sf(n)} mol of sulfate and the expected mass is <b>${sf(right)} g</b>. They weighed ${p.act.toFixed(3)} g: a ${pct(real)}% yield. The balance works.`
+          };
+        } },
+      { lo: '5.18–5.21', boss: true, params: () => { const V = pick([20.0, 25.0, 30.0, 40.0, 50.0]), M = pick([0.0500, 0.0600, 0.0750, 0.0800, 0.100]); const right = 2 * M * V / 1000 * MM.AgCl; return { V, M, act: +(right * rnd(0.90, 0.97, 3)).toFixed(3) }; },
+        build: p => {
+          const n = p.M * p.V / 1000, wrong = n * MM.AgCl, right = 2 * n * MM.AgCl, high = p.act / wrong * 100, real = p.act / right * 100;
+          return {
+            co: 'Inner Harbor Assay Office', name: 'Mr. Thaddeus Crane', role: 'Chief assayer',
+            look: { skin: '#d7a77e', suit: '#2b2520', hair: '#4a2f1d', glasses: false, tie: '#a8432f', mustache: true, hat: true },
+            brief: 'The final case. Inner Harbor reported an impossible 190% yield and blamed a supplier for “contaminated” silver nitrate. Mr. Crane wants the supplier shut down.',
+            stmts: [
+              { t: 'We measured a calcium chloride solution by precipitating its chloride as silver chloride.', press: 'Add silver nitrate, filter, dry, weigh. Routine work.' },
+              { t: `The sample was ${p.V.toFixed(1)} mL of ${p.M.toFixed(4)} M calcium chloride.`, press: 'Pipetted, and the concentration is on the label.' },
+              { t: 'Silver nitrate was added in excess.', press: 'Plenty of it, until no more solid formed.' },
+              { t: `${p.M.toFixed(4)} M × ${(p.V / 1000).toFixed(4)} L = ${sf(n)} mol of CaCl₂.`, press: 'Liters, not milliliters. I’m careful about that.', over: 'His moles of calcium chloride are right. Look at what he does with them.' },
+              { t: `One CaCl₂ makes one AgCl, so we expected ${sf(wrong)} g. We got ${p.act.toFixed(3)} g, a ${Math.round(high)}% yield. The silver nitrate must be contaminated.`, press: 'Over one hundred percent. Something extra got into our solid.' }
+            ],
+            flaw: [4],
+            ev: [
+              { id: 'eq', ic: '⚗️', nm: 'Balanced equation', body: 'CaCl₂(aq) + 2 AgNO₃(aq) → <b>2</b> AgCl(s) + Ca(NO₃)₂(aq)' },
+              { id: 'ref', ic: '📘', nm: 'Molarity reference', body: 'Molarity (M) = moles of solute ÷ liters of solution.' },
+              { id: 'mm', ic: '⚖️', nm: 'Molar masses', body: 'CaCl₂ 110.98 · AgNO₃ 169.88 · AgCl 143.32 g/mol' }
+            ],
+            evOk: ['eq'], evWrong: { ref: 'His molarity work is right. The trouble comes after the moles.', mm: 'The molar masses are right. How many AgCl come from one CaCl₂?' },
+            q: 'What mass of AgCl should Inner Harbor have expected?', unit: 'g', ans: right,
+            diag: [[wrong, 'That’s the witness’s 1 : 1 ratio. How many chlorides are in one CaCl₂?'],
+                   [2 * n, 'That’s moles of AgCl. Convert to grams.'],
+                   [n / 2 * MM.AgCl, 'Ratio flipped: one CaCl₂ makes <b>two</b> AgCl.']],
+            hint: 'Count the chlorine atoms in one formula unit of calcium chloride.',
+            win: `Each CaCl₂ carries two chlorides, so ${sf(n)} mol makes ${sf(2 * n)} mol of AgCl: <b>${sf(right)} g</b>. They collected ${p.act.toFixed(3)} g, a ${pct(real)}% yield. The silver nitrate was fine.`
+          };
+        } }
+    ]
+  ];
+  const SLOTS = CASES.map((c, i) => [c, ...EXTRA[i]]);
+
+  // A run's witnesses: for each slot, a variant this browser hasn't seen lately.
+  const SEEN_KEY = 'hearing_seen_v1';
+  function pickVariants() {
+    let S = {}; try { S = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) {}
+    const vi = SLOTS.map((vars, i) => {
+      let seen = (S[i] || []).filter(k => k < vars.length), fresh = vars.map((_, k) => k).filter(k => !seen.includes(k));
+      if (!fresh.length) { seen = []; fresh = vars.map((_, k) => k); }
+      const k = pick(fresh); seen.push(k); S[i] = seen; return k;
+    });
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(S)); } catch (e) {}
+    return vi;
+  }
+  const V = i => SLOTS[i][(st.vi && st.vi[i]) || 0];
+  const TOTAL = CASES.length, MAXSTARS = TOTAL * 3, TOL = 0.015;
+
+  // ================= STATE / SAVE / CLOCK =================
+  const st = { vi: null, att: null, paused: false, who: '', idx: 0, P: null, si: 0, phase: 'listen', obj: null, evPick: null, cred: 3, mis: 0, hints: 0, stars: 0, res: [], pressed: [], active: 0, t0: 0, done: false, leader: null, lb: null, msg: null };
+  let C = null;
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, vi: st.vi, att: st.att, who: st.who, idx: st.idx, P: st.P, si: st.si, cred: st.cred, mis: st.mis, hints: st.hints, stars: st.stars, res: st.res, pressed: st.pressed, active: st.active })); } catch (e) {} }
+  function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 2 && d.who && d.vi ? d : null; } catch (e) { return null; } }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  let lastAct = Date.now();
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, true));
+  setInterval(() => { if (st.t0 && !st.done && !st.paused && document.visibilityState === 'visible' && Date.now() - lastAct < 120000) { st.active++; if (st.active % 15 === 0) save(); hud(); } }, 1000);
+  const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+
+  // ================= DRAWING =================
+  const scaleSvg = on => `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="${on ? '#c99a3b' : '#7a5c42'}" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M0 -8 V7 M-7 -5 H7 M-7 -5 L-9.5 1 H-4.5 Z M7 -5 L4.5 1 H9.5 Z M-3.5 7 H3.5"/></g></svg>`;
+  function hud() {
+    $('cred').innerHTML = [0, 1, 2].map(i => scaleSvg(i < st.cred)).join('');
+    $('hstats').innerHTML = st.t0 ? `Case <b>${Math.min(st.idx + 1, TOTAL)}</b> of ${TOTAL} · ★ <b>${st.stars}</b> · ${mmss(st.active)}${st.att && st.att.n ? (st.att.r ? ` · ranked run ${st.att.n} of 2` : ' · practice run') : ''}` : '';
+    $('pzBtn').classList.toggle('hidden', !st.t0 || st.done);
+    $('cases').innerHTML = CASES.map((c, i) => `<div class="cs ${i === st.idx && !st.done ? 'cur' : ''} ${st.res[i] ? 's' + st.res[i] : ''}" title="Case ${i + 1}"></div>`).join('');
+  }
+  function witness(L, mood) {
+    const s = L.skin, hair = L.hair;
+    const eyes = mood === 'broken' ? '<path d="M-9 -2 l5 3 M-4 -2 l-5 3 M4 -2 l5 3 M9 -2 l-5 3" stroke="#2b2520" stroke-width="1.6"/>' : '<circle cx="-6.5" cy="0" r="1.8" fill="#2b2520"/><circle cx="6.5" cy="0" r="1.8" fill="#2b2520"/>';
+    const mouth = mood === 'broken' ? '<path d="M-6 13 q6 -6 12 0" stroke="#2b2520" stroke-width="1.8" fill="none"/>' : mood === 'press' ? '<path d="M-5 12 h10" stroke="#2b2520" stroke-width="1.8"/>' : '<path d="M-6 10 q6 5 12 0" stroke="#2b2520" stroke-width="1.8" fill="none"/>';
+    const sweat = mood === 'press' || mood === 'broken' ? '<path d="M16 -8 q3 5 0 7 q-3 -2 0 -7" fill="#7fb6d6"/>' : '';
+    const hairTop = L.hat ? `<rect x="-20" y="-28" width="40" height="7" rx="2" fill="#3d3a33"/><rect x="-13" y="-42" width="26" height="16" rx="3" fill="#3d3a33"/><rect x="-13" y="-30" width="26" height="3" fill="${L.tie}"/>`
+      : L.bun ? `<path d="M-18 -6 q0 -22 18 -22 q18 0 18 22 q-4 -12 -18 -14 q-14 2 -18 14z" fill="${hair}"/><circle cx="0" cy="-30" r="7" fill="${hair}"/>`
+      : L.curls ? `<path d="M-19 -2 q-4 -26 19 -27 q23 1 19 27 q-2 -12 -19 -15 q-17 3 -19 15z" fill="${hair}"/><circle cx="-15" cy="-14" r="6" fill="${hair}"/><circle cx="15" cy="-14" r="6" fill="${hair}"/><circle cx="0" cy="-24" r="7" fill="${hair}"/>`
+      : `<path d="M-18 -6 q0 -21 18 -21 q18 0 18 21 q-6 -10 -18 -12 q-12 2 -18 12z" fill="${hair}"/>`;
+    const glasses = L.glasses ? '<g stroke="#2b2520" stroke-width="1.4" fill="none"><circle cx="-6.5" cy="0" r="5"/><circle cx="6.5" cy="0" r="5"/><path d="M-1.5 0 h3"/></g>' : '';
+    const fac = (L.mustache ? `<path d="M-8 7 q8 -4 16 0 q-8 3 -16 0z" fill="${hair}"/>` : '') + (L.beard ? `<path d="M-15 4 q0 18 15 18 q15 0 15 -18 q-4 9 -15 10 q-11 -1 -15 -10z" fill="${hair}"/>` : '');
+    return `<g transform="translate(280 112) scale(1.2) ${mood === 'broken' ? 'rotate(-6)' : ''}"><g class="wit ${mood === 'shake' ? 'shake' : ''}">
+      <path d="M-46 80 q0 -44 46 -44 q46 0 46 44z" fill="${L.suit}"/>
+      <path d="M-10 37 l10 22 l10 -22z" fill="#fbf7ee"/><path d="M-3 40 l3 20 l3 -20z" fill="${L.tie}"/>
+      <rect x="-7" y="22" width="14" height="16" fill="${s}"/>
+      <circle cx="0" cy="0" r="22" fill="${s}"/>${hairTop}${eyes}${glasses}${mouth}${fac}${sweat}</g></g>`;
+  }
+  function room(mood) {
+    const panels = Array.from({ length: 10 }, (_, i) => `<rect x="${8 + i * 55}" y="16" width="47" height="120" rx="3" fill="#6e4a2e" stroke="#5a3b24"/>`).join('');
+    const stampOn = mood === 'broken' ? 'on' : '';
+    $('room').innerHTML = `
+      <rect x="0" y="0" width="560" height="250" fill="#4a2f1d"/>${panels}
+      <rect x="0" y="136" width="560" height="114" fill="#3b2617"/>
+      <circle cx="280" cy="30" r="18" fill="#c99a3b"/><circle cx="280" cy="30" r="13.5" fill="none" stroke="#4a2f1d" stroke-width="1.5"/>
+      <g stroke="#4a2f1d" stroke-width="1.6" fill="none" transform="translate(280 30) scale(.68)"><path d="M0 -9 V8 M-8 -6 H8 M-8 -6 L-11 1 H-5 Z M8 -6 L5 1 H11 Z M-4 8 H4"/></g>
+      <rect x="40" y="70" width="20" height="66" fill="#5f6a45"/><rect x="500" y="70" width="20" height="66" fill="#5f6a45"/>
+      ${witness(C.look, mood)}
+      <rect x="140" y="176" width="280" height="74" rx="4" fill="#6e4a2e" stroke="#2f1d11"/><rect x="140" y="176" width="280" height="10" fill="#8a5f3a"/>
+      <rect x="155" y="194" width="250" height="36" rx="3" fill="#c99a3b" stroke="#8a6a24"/>
+      <text x="280" y="211" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#2b2520">${esc(C.name)}</text>
+      <text x="280" y="225" text-anchor="middle" font-family="Georgia, serif" font-size="10" fill="#3b2617">${esc(C.role)} · ${esc(C.co)}</text>
+      <rect x="0" y="232" width="560" height="18" fill="#2f1d11"/>
+      <g class="stamp ${stampOn}" transform="translate(440 66) rotate(-12)"><rect x="-74" y="-20" width="148" height="40" rx="5" fill="none" stroke="#a8432f" stroke-width="4"/><text x="0" y="8" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="20" letter-spacing="2" fill="#a8432f">SUSTAINED</text></g>`;
+  }
+  function evidence() {
+    const pickable = st.phase === 'evidence';
+    $('evNote').textContent = pickable ? 'Present one card that contradicts the statement.' : 'Click a card to read it.';
+    $('ev').innerHTML = C.ev.map(e => `<div class="evc ${pickable ? 'pickable open' : ''}" data-ev="${e.id}" role="button" tabindex="0"><div class="nm"><span aria-hidden="true">${e.ic}</span>${esc(e.nm)}</div><div class="body">${e.body}</div></div>`).join('');
+    $('ev').querySelectorAll('.evc').forEach(el => {
+      const act = () => { if (st.phase === 'evidence') present(el.dataset.ev); else el.classList.toggle('open'); };
+      el.addEventListener('click', act); el.addEventListener('keydown', e => { if (e.key === 'Enter') act(); });
+    });
+  }
+
+  // ================= FLOW =================
+  function load(i, resumed) {
+    st.idx = i;
+    if (!resumed || !st.P) { st.P = V(i).params(); st.si = 0; st.cred = 3; st.mis = 0; st.hints = 0; st.pressed = []; }
+    C = V(i).build(st.P); st.phase = 'listen'; st.obj = null; st.msg = { cls: '', html: `<b>Case ${i + 1}${V(i).boss ? ' · final case' : ''}.</b> ${C.brief}` };
+    save(); hud(); room('calm'); evidence(); panel();
+  }
+  function curStars() { return Math.max(1, 3 - st.mis - st.hints); }
+  function panel() {
+    const s = C.stmts[st.si], p = $('panel');
+    if (st.phase === 'won') {
+      p.innerHTML = `<div class="who"><span class="tag">${esc(C.co)} · LO ${V(st.idx).lo}</span><span class="stats">★ ${st.res[st.idx]} for this case</span></div>
+        <h3>Objection sustained</h3><div class="verdict g">${C.win}</div>
+        <div class="controls" style="margin-top:10px"><span class="stats">Write it in your hearing log, then call the next witness.</span><button class="go" id="next">${st.idx + 1 < TOTAL ? 'Call the next witness ▶' : 'Close the hearings ▶'}</button></div>`;
+      $('next').addEventListener('click', () => st.idx + 1 < TOTAL ? load(st.idx + 1) : finish());
+      return;
+    }
+    if (st.phase === 'adjourned') {
+      p.innerHTML = `<h3>Hearing adjourned</h3><div class="verdict m">You’ve lost the Board’s confidence for today. The company resubmits with <b>new numbers</b>. Same case, same kind of error: find it again.</div>
+        <div class="controls" style="margin-top:10px"><span></span><button class="go" id="recon">Reconvene ▶</button></div>`;
+      $('recon').addEventListener('click', () => { st.P = V(st.idx).params(); st.si = 0; st.cred = 3; st.pressed = []; C = V(st.idx).build(st.P); st.phase = 'listen'; st.msg = { cls: '', html: 'Reconvened. Listen again; the numbers have changed.' }; save(); hud(); room('calm'); evidence(); panel(); });
+      return;
+    }
+    const dots = C.stmts.map((x, i) => `<span class="dot ${i === st.si ? 'on' : ''}" data-i="${i}" title="Statement ${i + 1}"></span>`).join('');
+    let body = '';
+    if (st.phase === 'listen') {
+      body = `<div class="controls"><div class="row"><button class="ghost" id="prev" aria-label="Previous statement">◀</button><button class="ghost" id="nxt" aria-label="Next statement">▶</button><div class="dots">${dots}</div></div>
+        <div class="row"><button id="press">Press</button><button class="obj" id="object">OBJECTION!</button></div></div>
+        ${st.pressed.includes(st.si) ? `<div class="press">“${s.press}”</div>` : ''}`;
+    } else if (st.phase === 'evidence') {
+      body = `<div class="verdict">You object to statement ${st.si + 1}. <b>Present evidence</b> from the file that contradicts it.</div><div class="row" style="margin-top:8px"><button class="ghost" id="cancel">Withdraw</button></div>`;
+    } else if (st.phase === 'value') {
+      body = `<div class="verdict">Evidence accepted. Now give the Board the correct number.</div>
+        <p style="margin:8px 0 6px"><b>${C.q}</b></p>
+        <div class="row"><input id="val" type="text" class="ans" inputmode="decimal" autocomplete="off" placeholder="number"><span><b>${C.unit}</b></span><button class="go" id="check">Submit</button></div>
+        <p class="note" style="margin:6px 0 0">3 significant figures is fine. Scientific notation: type 1.23e-2.</p>`;
+    }
+    p.innerHTML = `<div class="who"><span class="tag">Testimony · statement ${st.si + 1} of ${C.stmts.length}</span><span class="stats">Worth ★ ${curStars()} right now</span></div>
+      <div class="quote ${st.phase !== 'listen' ? 'flagged' : ''}">“${s.t}”</div>${body}
+      ${st.msg ? `<div class="verdict ${st.msg.cls}" id="msg">${st.msg.html}</div>` : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="ghost" id="hint">Ask the clerk for a hint (−1 ★)</button></div>
+      ${st.hintShown ? `<div class="hint">${C.hint}</div>` : ''}`;
+    const go = d => { st.si = (st.si + d + C.stmts.length) % C.stmts.length; st.msg = null; save(); panel(); };
+    if (st.phase === 'listen') {
+      $('prev').addEventListener('click', () => go(-1)); $('nxt').addEventListener('click', () => go(1));
+      p.querySelectorAll('.dot').forEach(d => d.addEventListener('click', () => { st.si = +d.dataset.i; st.msg = null; save(); panel(); }));
+      $('press').addEventListener('click', () => { if (!st.pressed.includes(st.si)) st.pressed.push(st.si); st.msg = null; room('press'); save(); panel(); });
+      $('object').addEventListener('click', object);
+    }
+    if (st.phase === 'evidence') $('cancel').addEventListener('click', () => { st.phase = 'listen'; st.msg = null; evidence(); panel(); });
+    if (st.phase === 'value') { const v = $('val'); v.focus(); $('check').addEventListener('click', check); v.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); v.addEventListener('input', () => { const m = $('msg'); if (m && m.dataset.err) m.remove(); }); }
+    $('hint').addEventListener('click', () => { if (st.hintShown) return; st.hintShown = true; st.hints++; save(); hud(); panel(); });
+  }
+  function miss(html) {
+    st.mis++; st.cred--; st.msg = { cls: 'm', html: `<span class="big">OVERRULED.</span> ${html} <span class="stats">(−1 credibility, −1 ★)</span>` };
+    room('calm'); save(); hud();
+    if (st.cred <= 0) { st.phase = 'adjourned'; st.hintShown = false; save(); }
+    evidence(); panel();
+  }
+  function object() {
+    if (!C.flaw.includes(st.si)) { st.phase = 'listen'; return miss(C.stmts[st.si].over || 'That statement holds up. Press it if you aren’t sure what it claims.'); }
+    st.phase = 'evidence'; st.msg = null; evidence(); panel();
+  }
+  function present(id) {
+    if (!C.evOk.includes(id)) { st.phase = 'listen'; return miss((C.evWrong[id] || 'That card doesn’t contradict the statement.')); }
+    st.phase = 'value'; st.msg = null; room('shake'); evidence(); panel();
+  }
+  function parseNum(t) { t = String(t).trim().replace(/,/g, '').replace(/\s+/g, '').replace(/×10\^?/i, 'e').replace(/x10\^?/i, 'e'); if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return NaN; return parseFloat(t); }
+  const close = (v, x) => Math.abs(v - x) <= Math.abs(x) * TOL;
+  function check() {
+    const v = parseNum($('val').value);
+    if (!isFinite(v)) { const old = $('msg'); if (old) old.remove(); $('panel').insertAdjacentHTML('beforeend', '<div class="verdict m" id="msg" data-err="1">Enter a number first.</div>'); return; }
+    if (close(v, C.ans)) {
+      const stars = curStars(); st.res[st.idx] = stars; st.stars += stars; st.phase = 'won'; st.hintShown = false;
+      room('broken'); save(); hud(); evidence(); panel(); return;
+    }
+    const d = C.diag.find(([x]) => close(v, x));
+    st.phase = 'value';
+    st.mis++; st.cred--;
+    st.msg = { cls: 'm', html: `<span class="big">NOT QUITE.</span> ${d ? d[1] : 'That isn’t the right value. Work it through on paper.'} <span class="stats">(−1 credibility, −1 ★)</span>` };
+    save(); hud();
+    if (st.cred <= 0) { st.phase = 'adjourned'; st.hintShown = false; save(); room('calm'); }
+    evidence(); panel();
+  }
+
+  // ================= FINISH + LEADERBOARD =================
+  const lbOn = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(SCORE_URL);
+  const api = async q => (await fetch(SCORE_URL + '?' + new URLSearchParams(Object.assign({ game: GAME }, q)))).json();
+  function lbHtml() {
+    if (!lbOn()) return 'Leaderboard not set up yet.';
+    const d = st.lb; if (!d) return 'Posting your score…';
+    if (d.error || !d.ok) return 'Leaderboard unavailable right now. Your completion record above still counts.';
+    const rows = d.top.map((x, i) => `<tr class="${i + 1 === d.rank ? 'me' : ''}"><td style="width:26px;color:var(--muted)">${i + 1}</td><td>${esc(x.n)}</td><td style="text-align:right"><b>${x.p} ★</b></td><td class="stats">${mmss(x.t)}</td></tr>`).join('');
+    const you = (d.practice ? '<b>Practice run:</b> only your first two runs are ranked, so this one doesn’t change the board. ' : '') + (d.rank ? `Your best ranked run is <b>#${d.rank}</b> of ${d.total} this school year. ` : '');
+    const rec = d.record ? ` All-time record: <b>${esc(d.record.n)}</b>, ${d.record.p} ★ (${esc(d.record.yr)}).` : '';
+    return `<table class="lb">${rows}</table><div class="stats" style="margin-top:6px">${you}Each student’s better run of his first two counts; ties go to less playing time.${rec}</div>`;
+  }
+  function showLb() { const b = $('lbBox'); if (b) b.innerHTML = lbHtml(); }
+  async function postScore() { st.lb = null; showLb(); if (!lbOn()) return; try { const d = await api({ action: 'add', name: st.who, stars: st.stars, secs: st.active, token: (st.att && st.att.token) || '' }); st.lb = d; if (d.ok && d.top[0]) st.leader = d.top[0]; } catch (e) { st.lb = { error: true }; } showLb(); layout(); }
+  async function loadLeader() { if (!lbOn()) return; try { const d = await api({ action: 'top' }); if (d.ok && d.top[0]) { st.leader = d.top[0]; layout(); } } catch (e) {} }
+  function finish() {
+    st.done = true; clearSave();
+    const when = new Date().toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    $('game').classList.add('hidden'); const f = $('finish'); f.classList.remove('hidden');
+    f.innerHTML = `<div class="tag">Hearings closed</div><h3 style="font-size:24px">Six companies, six false statements, six corrections.</h3>
+      <p>The Board thanks its inspector. ${SLOTS.map((_, i) => V(i).build(V(i).params()).co).join(', ').replace(/, ([^,]*)$/, ', and $1')} have all been ordered to redo their calculations.</p>
+      <div class="record"><div class="tag">Completion record</div><div style="font-size:18px"><b>Hearings conducted by ${esc(st.who)}</b></div>
+        <div class="stats">${when} · ★ <b>${st.stars}</b> / ${MAXSTARS} · by case: ${st.res.map((r, i) => `${i + 1}: ${r}★`).join(' · ')} · playing time ${mmss(st.active)}</div></div>
+      <div class="tag">🏆 Leaderboard · most stars</div><div id="lbBox" class="stats">${lbHtml()}</div>
+      <p class="stats"><b style="color:#8a5a00">Tier 2:</b> screenshot this whole screen and hand in your hearing log.</p>
+      <button id="again">Practice again</button>`;
+    $('again').addEventListener('click', () => { Object.assign(st, { idx: 0, stars: 0, res: [], active: 0, done: false, lb: null, t0: Date.now(), P: null, hintShown: false, vi: pickVariants() }); startRun(); f.classList.add('hidden'); $('game').classList.remove('hidden'); load(0); });
+    hud(); layout(); postScore();
+  }
+
+  // ================= START / RESUME =================
+  const who = $('who'), startBtn = $('start');
+  who.addEventListener('input', () => { startBtn.disabled = who.value.trim().split(/\s+/).filter(Boolean).length < 2; });
+  who.addEventListener('keydown', e => { if (e.key === 'Enter') startBtn.click(); });
+  startBtn.addEventListener('click', () => {
+    if (startBtn.disabled) return; clearSave();
+    Object.assign(st, { who: who.value.trim().replace(/\s+/g, ' '), idx: 0, stars: 0, res: [], active: 0, t0: Date.now(), done: false, P: null, hintShown: false, vi: pickVariants() }); startRun();
+    $('intro').classList.add('hidden'); $('game').classList.remove('hidden'); load(0);
+  });
+  // Every run started is an attempt: the leaderboard numbers it (ranked 1–2, then practice).
+  function startRun() {
+    let tk = ''; try { tk = crypto.randomUUID(); } catch (e) { tk = Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    const a = st.att = { n: 0, token: tk };
+    if (!lbOn()) return;
+    api({ action: 'start', name: st.who, token: tk }).then(d => { if (d.ok && d.attempt && st.att === a) { a.n = d.attempt; a.r = d.ranked; save(); hud(); } }).catch(() => {});
+  }
+  let peekT = 0;
+  function peek() {
+    const n = who.value.trim().replace(/\s+/g, ' '), box = $('attInfo');
+    if (!lbOn() || !/^\S+ \S+/.test(n)) { box.textContent = ''; return; }
+    api({ action: 'peek', name: n }).then(d => {
+      if (!d.ok || who.value.trim().replace(/\s+/g, ' ') !== n) return;
+      box.innerHTML = d.used < (d.of || 2) ? `Your next run is <b>ranked run ${d.used + 1} of ${d.of || 2}</b>.` : 'You’ve used both ranked runs. This one is <b>practice</b>: play as often as you like.';
+    }).catch(() => {});
+  }
+  who.addEventListener('input', () => { clearTimeout(peekT); peekT = setTimeout(peek, 600); });
+  // Pause: the clock stops and the hearing is hidden.
+  function setPause(v) {
+    if (v && (!st.t0 || st.done || !$('intro').classList.contains('hidden'))) return;
+    st.paused = v; $('pause').classList.toggle('hidden', !v); lastAct = Date.now();
+  }
+  $('pzBtn').addEventListener('click', () => setPause(true));
+  $('pzGo').addEventListener('click', () => setPause(false));
+  addEventListener('keydown', e => {
+    if (st.paused) { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') setPause(false); e.preventDefault(); e.stopPropagation(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) setPause(true);
+  }, true);
+  (function offerResume() {
+    const d = readSave(); if (!d || d.idx >= TOTAL) return;
+    const box = $('resume'); box.classList.remove('hidden');
+    box.innerHTML = `<div class="record" style="text-align:left"><b>Welcome back, ${esc(d.who)}.</b> Pick up at case ${d.idx + 1} of ${TOTAL} (★ ${d.stars} so far).
+      <div class="row" style="margin-top:8px"><button class="go" id="resumeBtn">Return to the hearing</button><button class="ghost" id="freshBtn">Start a new run</button></div></div>`;
+    $('resumeBtn').addEventListener('click', () => {
+      Object.assign(st, d, { t0: Date.now(), done: false, hintShown: false }); $('intro').classList.add('hidden'); $('game').classList.remove('hidden');
+      if (d.res[d.idx] != null) { if (d.idx + 1 < TOTAL) load(d.idx + 1); else finish(); } else load(d.idx, true);
+    });
+    $('freshBtn').addEventListener('click', () => { clearSave(); box.classList.add('hidden'); });
+  })();
+
+  // ================= FULL SCREEN + TEASER =================
+  const root = document.documentElement, isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function layout() {
+    document.body.classList.toggle('fs', isFs()); document.body.classList.toggle('teaser', !isFs() && innerHeight < 430);
+    const started = $('intro').classList.contains('hidden') || !!readSave();
+    $('playBtn').textContent = st.done ? '▶ See your results' : started ? '▶ Resume full screen' : '▶ Play full screen';
+    $('leader').innerHTML = st.leader ? `🏆 Leader: ${esc(st.leader.n)}, ${st.leader.p} ★ · ` : '';
+  }
+  const openTab = () => window.open(location.href.split('#')[0], '_blank', 'noopener');
+  function goFull() { const r = root.requestFullscreen || root.webkitRequestFullscreen; if (!r) return openTab(); try { const q = r.call(root); if (q && q.catch) q.catch(openTab); } catch (e) { openTab(); } }
+  $('playBtn').addEventListener('click', goFull);
+  $('newTab').addEventListener('click', e => { e.preventDefault(); openTab(); });
+  $('exitFs').addEventListener('click', () => (document.exitFullscreen || document.webkitExitFullscreen).call(document));
+  document.addEventListener('fullscreenchange', layout); document.addEventListener('webkitfullscreenchange', layout); addEventListener('resize', layout);
+
+  if (/[?&]test\b/.test(location.search)) window.__hear = { st, CASES, SLOTS, V, MM, load, setPause, cur: () => C, object, present, check };
+  hud(); layout(); loadLeader();
+})();
+</script>
+</body>
+</html>

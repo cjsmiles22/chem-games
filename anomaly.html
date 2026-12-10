@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anomaly · Defend a Dying Theory</title>
+<style>
+  :root { --paper: #f3ead6; --paper2: #fbf6ea; --ink: #2a1a0c; --muted: #6b5a44; --line: #b9a682;
+          --phl: #a8321e; --cal: #2d4a7a; --kin: #2f6b4f; --gold: #9a6a00; --good: #2f6b4f; --bad: #a8321e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 Georgia, "Iowan Old Style", Palatino, "Times New Roman", serif; }
+  body { background-image: radial-gradient(rgba(120,90,40,.06) 1px, transparent 1px); background-size: 4px 4px; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 12px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { background: var(--ink); color: var(--paper2); border: 0; border-radius: 4px; padding: 8px 18px; font-weight: bold; letter-spacing: .03em; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  input[type=text] { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper2); color: var(--ink); }
+  .hidden { display: none !important; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; border-bottom: 3px double var(--ink); padding-bottom: 6px; margin-bottom: 10px; }
+  .logo { font-size: clamp(26px, 5vw, 40px); letter-spacing: .28em; font-weight: bold; font-variant: small-caps; }
+  .stats { font-size: 13.5px; color: var(--muted); }
+  .stats b { color: var(--ink); }
+  .plate { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; background: var(--paper2); padding: 12px 14px; margin: 6px 4px 14px; }
+  .eyebrow { font-variant: small-caps; letter-spacing: .14em; font-size: 13px; color: var(--muted); }
+  h2 { margin: 2px 0 6px; font-size: 24px; font-weight: normal; }
+  h3 { margin: 2px 0 6px; font-size: 19px; font-weight: normal; }
+  .grid { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .theory { flex: 1 1 250px; max-width: 320px; }
+  .theory ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14.5px; }
+  .theory li { margin-bottom: 4px; }
+  .meter { height: 12px; border: 1px solid var(--ink); background: #fff; position: relative; }
+  .meter > i { position: absolute; left: 0; top: 0; bottom: 0; transition: width .6s; }
+  .anom { flex: 3 1 420px; }
+  .anomcard { display: flex; gap: 12px; align-items: flex-start; }
+  .anomcard svg { flex: 0 0 96px; }
+  .yr { font-size: 13px; color: var(--muted); font-style: italic; }
+  .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+  .card { text-align: left; background: #fffdf7; border: 1px solid var(--ink); border-radius: 6px; padding: 9px 11px 10px; box-shadow: 2px 3px 0 rgba(42,26,12,.18); color: var(--ink); font-size: 14.5px; position: relative; transition: transform .12s; }
+  .card:hover:not(:disabled) { transform: translateY(-3px); }
+  .card .ct { font-variant: small-caps; letter-spacing: .08em; font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .card.pick { outline: 3px solid var(--gold); }
+  .card.ok { border-color: var(--good); box-shadow: 2px 3px 0 rgba(47,107,79,.35); }
+  .card.no { border-color: var(--bad); opacity: .75; }
+  .card:disabled { cursor: default; }
+  .concede { margin-top: 10px; text-align: right; }
+  .fb { border-left: 4px solid var(--line); background: #fffdf7; padding: 8px 11px; margin-top: 10px; font-size: 15px; }
+  .fb.g { border-left-color: var(--good); } .fb.b { border-left-color: var(--bad); } .fb.s { border-left-color: var(--gold); }
+  .fb .v { font-variant: small-caps; letter-spacing: .1em; font-weight: bold; }
+  .why { margin-top: 10px; }
+  .why .opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 8px 11px; background: #fffdf7; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font-size: 14.5px; }
+  .why .opt.ok { border-color: var(--good); background: #eef5ef; } .why .opt.no { border-color: var(--bad); background: #f8ebe6; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .center { text-align: center; }
+  .stars { letter-spacing: 2px; color: var(--gold); }
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+  .actchip { flex: 1 1 200px; max-width: 290px; border: 1px solid var(--ink); padding: 8px 10px; background: #fffdf7; text-align: left; font-size: 14px; }
+  .actchip b { font-variant: small-caps; letter-spacing: .06em; }
+  .lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
+  .lb td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+  .lb tr.me td { background: #f6e6bb; }
+  .record { border: 2px solid var(--ink); padding: 8px 12px; margin: 10px 0; background: #fffdf7; }
+  /* teaser mode for short Canvas frames */
+  #teaserBar { display: none; text-align: center; }
+  body.teaser .wrap { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 6px 8px; }
+  body.teaser #intro, body.teaser #game, body.teaser #between, body.teaser #finish, body.teaser #fsBar, body.teaser #hstats { display: none !important; }
+  body.teaser #teaserBar { display: block; } body.teaser .head { justify-content: center; border: 0; margin: 0; }
+  .play { font-size: 18px; padding: 10px 24px; border-radius: 999px; background: var(--ink); color: var(--paper2); border: 0; font-weight: bold; }
+  .tsub { font-size: 13px; color: var(--muted); margin-top: 8px; } .tsub a { color: var(--ink); }
+  #fsBar { display: none; justify-content: flex-end; } :fullscreen #fsBar, body.fs #fsBar { display: flex; }
+  :fullscreen, :fullscreen body { background: var(--paper); overflow: auto; }
+  #pause { position: fixed; inset: 0; z-index: 50; background: #2a1a0c; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #pause.hidden { display: none; }
+  body.teaser #pzBtn { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="fsBar"><button class="btn ghost" id="exitFs">Exit full screen ✕</button></div>
+  <div class="head"><div class="logo">Anomaly</div><div class="row" style="gap:10px"><div class="stats" id="hstats"></div><button class="btn ghost hidden" id="pzBtn" title="Pause (P)" style="padding:3px 10px;font-size:13px">⏸ Pause</button></div></div>
+
+  <div id="teaserBar">
+    <p style="margin:0 0 8px;font-style:italic">Every theory of heat was right, until it wasn’t. <b style="font-style:normal">Defend it as long as the evidence allows.</b></p>
+    <button class="play" id="playBtn">▶ Play full screen</button>
+    <div class="tsub"><span id="leader"></span>3 acts · 14 encounters · saves as you go · <a href="#" id="newTab">or open in a new tab</a></div>
+  </div>
+
+  <div id="intro" class="plate center">
+    <div class="eyebrow">Unit 1 · Theories of Heat · LO 1.1–1.4</div>
+    <h2>Defend a dying theory</h2>
+    <p>You are a scientist of the 1700s. Each <b>anomaly</b> is a new observation that attacks your theory. Answer it the way a real defender would, <b>using only your theory’s own rules</b>, or recognize the moment no honest defense is left.</p>
+    <div class="acts">
+      <div class="actchip"><b style="color:var(--phl)">Act I · Phlogiston</b><br>Something escapes when things burn.</div>
+      <div class="actchip"><b style="color:var(--cal)">Act II · Caloric</b><br>Heat is a fluid that is never created or destroyed.</div>
+      <div class="actchip"><b style="color:var(--kin)">Act III · Build the Case</b><br>Switch sides: choose the evidence that ends caloric.</div>
+    </div>
+    <p class="stats">Each encounter: play one card ★, then explain why ★. Two stars per encounter, 28 in all. One try per encounter.</p>
+    <p style="margin:6px 0;color:var(--gold)"><b>🏆 Most stars tops the leaderboard.</b> Your <b>first two runs</b> are ranked and the better one counts; a run counts as soon as you begin. Every run draws different anomalies. <b>⏸ Pause</b> (or P) stops the clock and hides the game.</p>
+    <div class="row" style="justify-content:center;margin:10px 0 6px"><label for="who"><b>Name</b></label><input id="who" type="text" maxlength="40" placeholder="First and last name" style="width:240px"><button class="btn" id="start" disabled>Begin</button></div>
+    <div id="attInfo" class="stats"></div>
+    <div id="resume" class="hidden"></div>
+    <p class="stats" style="margin:6px 0 0"><b style="color:var(--gold)">Tier 2:</b> keep a handwritten case log as you play. Progress saves after every answer in this browser.</p>
+  </div>
+
+  <div id="between" class="plate center hidden"></div>
+
+  <div id="game" class="hidden">
+    <div class="grid">
+      <div class="plate theory" id="theory"></div>
+      <div class="plate anom" id="anom"></div>
+    </div>
+  </div>
+
+  <div id="finish" class="plate hidden"></div>
+</div>
+<div id="pause" class="hidden"><div class="plate center" style="max-width:420px">
+  <h2 style="margin-top:0">Paused</h2>
+  <p>The clock is stopped. The anomaly is hidden until you return.</p>
+  <button class="btn" id="pzGo">Back to the case →</button><div class="stats" style="margin-top:6px">or press P</div>
+</div></div>
+
+<script>
+(() => {
+  // Shared Chem Games leaderboard (the same web app Relight, Midnight and Equilibrium use).
+  const SCORE_URL = 'https://script.google.com/macros/s/AKfycbxdZEGB2vXhb3mDuAtrXzUaPcy4czT4vT9aWwFZEpWwJIgUL3YcemLab1Xt3TIuBY3N/exec';
+  const GAME = 'anomaly', SAVE_KEY = 'anomaly_save_v1';
+
+  // =================== content ===================
+  // card kinds: valid (a defense inside the rules), patch (valid but ad hoc), break (breaks the theory's own rule),
+  // rival (borrows the rival theory = concedes), dismiss (throws out the data)
+  const ACTS = [
+    { key: 'phl', name: 'Act I · Defend Phlogiston', color: '#a8321e', theory: 'Phlogiston', meter: 'Theory integrity',
+      intro: 'Germany and France, the 1700s. Following Georg Stahl, chemists agree that burning releases <b>phlogiston</b>. Wood leaves light ash; a metal leaves a dull <b>calx</b>. Your theory explains a great deal. Defend it.',
+      rules: ['Anything that burns is rich in phlogiston.', 'Burning releases phlogiston into the air.', 'Air can absorb only so much phlogiston.', 'A metal is its calx plus phlogiston.'],
+      enc: [
+        { icon: 'candle', title: 'The candle under the jar', yr: 'A standard demonstration',
+          text: 'A candle burning under a sealed glass jar goes out, even though plenty of wax is left.',
+          cards: [
+            { t: 'The air in the jar is saturated: it cannot absorb any more phlogiston.', k: 'valid', fb: 'Rule 3 does the work. No new assumptions needed.' },
+            { t: 'The candle ran out of phlogiston.', k: 'break', fb: 'Wax is still there, and by rule 1 wax is rich in phlogiston. This contradicts your own theory.' },
+            { t: 'The flame used up a part of the air that burning needs.', k: 'rival', fb: 'That is Lavoisier’s idea, the rival theory. Playing it concedes the point.' },
+            { t: 'The glass absorbed the phlogiston.', k: 'break', fb: 'If the glass soaked it up, the air would never fill and the candle would keep burning.' }],
+          why: { q: 'Why is the winning card a strong defense?', opts: [
+            { t: 'It follows directly from one of the theory’s existing rules, so nothing new had to be invented.', ok: 1 },
+            { t: 'It was later confirmed by modern chemistry, which says air can hold only so much of a gas.', ok: 0 },
+            { t: 'It blames the jar instead of the theory, so the four rules never get tested.', ok: 0 }],
+            note: 'A defense that uses only existing rules makes the theory look stronger. Phlogiston explained this demonstration well for decades.' } },
+        { icon: 'crucible', title: 'Charcoal brings back the metal', yr: 'Smelting, known for centuries',
+          text: 'A metal calx heated by itself does not change. Heated with charcoal, it turns back into shiny metal, and the charcoal is used up.',
+          cards: [
+            { t: 'Charcoal is rich in phlogiston and gives it back to the calx, rebuilding the metal.', k: 'valid', fb: 'Rules 1 and 4 together: calx + phlogiston = metal.' },
+            { t: 'Heat alone turns the calx back into metal.', k: 'dismiss', fb: 'The calx heated by itself did not change. That data rules this out.' },
+            { t: 'The charcoal pulls something out of the calx.', k: 'rival', fb: 'That is the oxygen explanation, Lavoisier’s. Playing it concedes.' },
+            { t: 'The calx gives its phlogiston to the charcoal.', k: 'break', fb: 'Backwards. By rule 4 the calx is the metal <i>missing</i> phlogiston; it has none to give.' }],
+          why: { q: 'What does this success tell you about the phlogiston theory?', opts: [
+            { t: 'It predicted real reactions correctly, which is why careful chemists accepted it.', ok: 1 },
+            { t: 'It was popular only because nobody had a balance precise enough to test it.', ok: 0 },
+            { t: 'It proves phlogiston is a real substance, since the charcoal visibly disappears.', ok: 0 }],
+            note: 'Wrong theories can still predict correctly. Smelting with charcoal works, whichever explanation you use.' } },
+        { icon: 'scale', title: 'The ash is heavier', yr: 'Your own Lab #1',
+          text: 'After magnesium burns, the ash weighs <b>more</b> than the metal did. If burning releases phlogiston, the ash should weigh less.',
+          cards: [
+            { t: 'Phlogiston has negative weight, so losing it makes the calx heavier.', k: 'patch', fb: 'Some defenders really argued this. It saves the theory, but only by adding a new property invented for this one problem.' },
+            { t: 'The balance must have been wrong.', k: 'dismiss', fb: 'The gain shows up every time, on every balance. Throwing out data is not a defense.' },
+            { t: 'Something from the air combined with the metal.', k: 'rival', fb: 'That is exactly Lavoisier’s explanation. Playing it concedes.' },
+            { t: 'The metal absorbed extra phlogiston while burning.', k: 'break', fb: 'Rule 2 says burning releases phlogiston. You can’t have it both ways.' }],
+          why: { q: 'What did the negative-weight defense cost the theory?', opts: [
+            { t: 'It added a new property invented only to rescue the theory: an ad hoc patch.', ok: 1 },
+            { t: 'Nothing, because negative weight had already been measured in other experiments.', ok: 0 },
+            { t: 'It contradicted rule 1, since things that burn would then have to be light.', ok: 0 }],
+            note: 'Ad hoc patches keep a theory alive but make it weaker each time. Watch your integrity meter.' } },
+        { icon: 'flask', title: 'Priestley’s new air', yr: 'Joseph Priestley, 1774–75',
+          text: 'Priestley heats red calx of mercury and collects a gas. A candle in it burns with a brilliant flame, and a mouse lives longer in it than in ordinary air.',
+          cards: [
+            { t: 'This air holds almost no phlogiston, so it can absorb much more before it fills up: “dephlogisticated air.”', k: 'valid', fb: 'This was Priestley’s own interpretation, built from rule 3.' },
+            { t: 'The gas is pure phlogiston.', k: 'break', fb: 'Air already full of phlogiston should <i>stop</i> burning (rule 3), not make it brighter.' },
+            { t: 'The gas is a new element that combines with things as they burn.', k: 'rival', fb: 'That is Lavoisier’s oxygen. Priestley never accepted it. Playing it concedes.' },
+            { t: 'The mouse breathed out phlogiston, which fed the flame.', k: 'break', fb: 'Adding phlogiston to the air would fill it faster and put the candle out sooner.' }],
+          why: { q: 'Why does the candle burn longer and brighter in this air?', opts: [
+            { t: 'Air low in phlogiston can absorb more of it before it is saturated (rule 3).', ok: 1 },
+            { t: 'The gas carries extra phlogiston, which feeds the flame and keeps it going.', ok: 0 },
+            { t: 'Mercury vapor in the gas makes any flame burn brighter and longer.', ok: 0 }],
+            note: 'The same experiment, two meanings: Priestley saw “dephlogisticated air,” Lavoisier saw a new element.' } },
+        { icon: 'retort', title: 'Lavoisier’s twelve days', yr: 'Antoine Lavoisier, 1770s', fatal: 1,
+          text: 'Lavoisier heats mercury in a sealed vessel of air for twelve days. A red calx forms and about a fifth of the air disappears; what remains won’t support a flame. Heating the calx releases exactly the volume of gas that disappeared, and that gas makes flames burn brilliantly.',
+          cards: [
+            { t: 'Phlogiston has negative weight.', k: 'patch', fb: 'Negative weight can’t explain air <i>disappearing</i> and then reappearing, gas for gas.' },
+            { t: 'The air soaked up phlogiston from the mercury.', k: 'break', fb: 'Then the air should gain, not lose, volume and weight. The measurements say the opposite.' },
+            { t: 'Phlogiston leaked out through the glass.', k: 'dismiss', fb: 'The vessel was sealed, and the gas taken from the air came back out of the calx, measured exactly.' }],
+          why: { q: 'Why is this anomaly fatal?', opts: [
+            { t: 'The calx gained what the air lost, then gave it back: something in air combines with metal.', ok: 1 },
+            { t: 'Lavoisier was more famous than Priestley, so other chemists followed his lead instead.', ok: 0 },
+            { t: 'Mercury contains no phlogiston, so this experiment can’t be used to test the theory.', ok: 0 }],
+            note: 'Careful measurement in a closed system left phlogiston nowhere to hide. Lavoisier named the gas oxygen.' } }
+      ] },
+    { key: 'cal', name: 'Act II · Defend Caloric', color: '#2d4a7a', theory: 'Caloric', meter: 'Theory integrity',
+      intro: 'Paris, 1789. Lavoisier has buried phlogiston, and in the same book he lists a new element: <b>caloric</b>, the fluid of heat. It explains a great deal. Now you defend it.',
+      rules: ['Caloric is a weightless fluid. It is never created or destroyed.', 'Caloric flows from hot objects to cold ones.', 'Latent caloric hides inside a substance; sensible caloric shows on a thermometer.', 'Each substance has its own capacity for caloric.'],
+      enc: [
+        { icon: 'beaker', title: 'Hot meets cold', yr: 'Any calorimeter',
+          text: 'A hot iron block drops into cool water. The iron cools, the water warms, and both end at the same temperature.',
+          cards: [
+            { t: 'Caloric flows out of the iron into the water until the two are balanced.', k: 'valid', fb: 'Rule 2, straight up. Caloric explains calorimetry perfectly well.' },
+            { t: 'Cold flows out of the water into the iron.', k: 'break', fb: 'There is no “cold” fluid in your theory. Cooling is caloric leaving.' },
+            { t: 'The iron creates caloric as it touches the water.', k: 'break', fb: 'Rule 1: caloric is never created.' },
+            { t: 'The iron’s particles slow down as they collide with water particles.', k: 'rival', fb: 'That is the kinetic theory, the rival. Playing it concedes.' }],
+          why: { q: 'Why does a calorimetry calculation work with either caloric or energy?', opts: [
+            { t: 'Both say the heat lost by the hot object equals the heat gained by the cold one.', ok: 1 },
+            { t: 'Calorimeters measure caloric directly, and “energy” is just a newer word for it.', ok: 0 },
+            { t: 'Water has no capacity for caloric, so all the iron’s heat shows up as temperature.', ok: 0 }],
+            note: '“Heat lost = heat gained” works whether you picture a conserved fluid or conserved energy.' } },
+        { icon: 'ice', title: 'Melting ice won’t warm', yr: 'Joseph Black, 1760s',
+          text: 'Ice at 0 °C keeps absorbing heat as it melts, yet the thermometer stays at 0 °C until all the ice is gone.',
+          cards: [
+            { t: 'The incoming caloric becomes latent: it hides inside the water instead of showing on the thermometer.', k: 'valid', fb: 'Rule 3. Black’s latent heat fit caloric beautifully.' },
+            { t: 'The melting ice destroys the caloric.', k: 'break', fb: 'Rule 1: caloric is never destroyed. And freezing gives it all back.' },
+            { t: 'The thermometer is lagging behind.', k: 'dismiss', fb: 'It happens with every thermometer, every time. The data stands.' },
+            { t: 'The energy goes into pulling the water molecules apart.', k: 'rival', fb: 'That is the modern, kinetic explanation. Playing it concedes.' }],
+          why: { q: 'What modern quantity grew out of Black’s observation?', opts: [
+            { t: 'Heat of fusion, the q = mΔH<sub>fus</sub> you measured in Lab #3.', ok: 1 },
+            { t: 'Specific heat of ice, the c you’d use for warming ice below 0 °C.', ok: 0 },
+            { t: 'Absolute zero, the temperature at which all caloric would be gone.', ok: 0 }],
+            note: '“Latent heat” is still in use. The words survived even though the fluid didn’t.' } },
+        { icon: 'thermo', title: 'Water is stubborn', yr: 'Measured across Europe, 1700s',
+          text: 'Equal masses of water and iron get the same heat. The iron’s temperature climbs about nine times as far as the water’s.',
+          cards: [
+            { t: 'Water has a much larger capacity for caloric, so the same caloric raises its temperature less.', k: 'valid', fb: 'Rule 4, exactly. It still works on your equation sheet today.' },
+            { t: 'Water destroys some of the caloric that enters it.', k: 'break', fb: 'Rule 1 forbids destroying caloric.' },
+            { t: 'Water is denser than iron.', k: 'dismiss', fb: 'It isn’t: iron is nearly eight times denser. And equal masses were used anyway.' },
+            { t: 'Water’s particles need more energy to speed up.', k: 'rival', fb: 'That is the kinetic version. Playing it concedes.' }],
+          why: { q: 'Which phrase on your Unit 1 equation sheet comes from this idea?', opts: [
+            { t: 'Specific heat <b>capacity</b>, the c in q = mcΔT.', ok: 1 },
+            { t: 'Heat of <b>vaporization</b>, the ΔH for boiling water.', ok: 0 },
+            { t: 'Thermal <b>expansion</b>, the reason metals grow when heated.', ok: 0 }],
+            note: 'Iron: 0.449 J/g·°C. Water: 4.184 J/g·°C. The ratio is about 9 to 1.' } },
+        { icon: 'hammer', title: 'The hammered bar', yr: 'Any blacksmith’s shop',
+          text: 'A blacksmith hammers a cold iron bar on the anvil until it is too hot to touch. Nothing hot touched it.',
+          cards: [
+            { t: 'Hammering squeezes the iron, lowering its capacity, so latent caloric is forced out and becomes sensible.', k: 'valid', fb: 'The standard caloric defense, using rules 3 and 4. No caloric is created; it was already hidden inside.' },
+            { t: 'The hammer creates caloric with each blow.', k: 'break', fb: 'Rule 1: caloric can’t be created. That would end your theory on the spot.' },
+            { t: 'The blacksmith’s arm warms the bar.', k: 'dismiss', fb: 'His arm is cooler than the hot bar. Caloric doesn’t flow uphill (rule 2).' },
+            { t: 'The blows make the iron’s particles vibrate faster.', k: 'rival', fb: 'That is the kinetic theory. Playing it concedes.' }],
+          why: { q: 'What rule keeps the winning defense legal?', opts: [
+            { t: 'No caloric is created: it was already inside as latent caloric and was squeezed out.', ok: 1 },
+            { t: 'Caloric flows from hot to cold, so the bar must have been hot to begin with.', ok: 0 },
+            { t: 'Hammers are rich in caloric, so each blow pours some into the iron.', ok: 0 }],
+            note: 'Hold on to this defense. It makes a prediction: squeezing should change the metal’s capacity.' } },
+        { icon: 'cannon', title: 'Rumford’s cannon', yr: 'Count Rumford, Munich, 1798', fatal: 1,
+          text: 'Boring a cannon with a blunt drill under water boils the water in about two and a half hours, and the heat keeps coming as long as the boring goes on. Rumford checks the metal chips: their capacity for heat is the same as the solid metal’s.',
+          cards: [
+            { t: 'Boring squeezes latent caloric out of the metal.', k: 'patch', fb: 'Rumford tested this: the chips’ capacity was unchanged, and the heat never ran out.' },
+            { t: 'Caloric flows in from the air and the workers.', k: 'break', fb: 'The cannon and water were hotter than everything around them. Caloric doesn’t flow uphill.' },
+            { t: 'The water itself releases caloric.', k: 'break', fb: 'The water was the thing being heated. It gained caloric; it didn’t supply it.' }],
+          why: { q: 'Why can’t the caloric rules absorb this result?', opts: [
+            { t: 'A fixed amount of fluid should run out, and squeezing should change capacity. Neither did.', ok: 1 },
+            { t: 'The water boiled faster than any caloric theorist had predicted, so the numbers didn’t fit.', ok: 0 },
+            { t: 'Cannon metal contains no caloric at all, so none could have been squeezed out of it.', ok: 0 }],
+            note: 'Caloric’s defenders held on for decades anyway. It took Joule’s measurements in the 1840s to settle it.' } }
+      ] },
+    { key: 'kin', name: 'Act III · Build the Case', color: '#2f6b4f', theory: 'The case against caloric', meter: 'Case strength', evidence: 1,
+      intro: 'England, the 1840s. Now you switch sides. Choose the evidence that a careful jury of scientists could not ignore, and build the theory that replaces caloric.',
+      rules: ['Decisive evidence is something the old theory can’t explain without breaking its own rules.', 'It is measured and repeatable.', 'The new theory explains it <i>and</i> everything the old one explained.'],
+      enc: [
+        { icon: 'scroll', title: 'Pick your strongest exhibit', yr: 'The claim: “Heat is a substance that can’t be created.”',
+          text: 'You get to put one piece of evidence in front of the jury. Which one does the most damage to this claim?',
+          cards: [
+            { t: 'Rumford’s cannon: heat poured out for as long as the boring continued.', k: 'valid', fb: 'A conserved fluid in a fixed amount would run out. This hits rule 1 directly.' },
+            { t: 'Ice stays at 0 °C while it melts, even as heat pours in.', k: 'break', fb: 'Caloric explains this with latent caloric. It isn’t evidence against it.' },
+            { t: 'Heat always flows from hot objects into cold ones, never back.', k: 'break', fb: 'Both theories explain this. It can’t decide between them.' },
+            { t: 'Metals expand when heated and shrink again when cooled.', k: 'break', fb: 'Caloric explains this too: more fluid takes more room.' }],
+          why: { q: 'Good evidence against a theory is evidence that…', opts: [
+            { t: 'the theory can’t explain without breaking its own rules.', ok: 1 },
+            { t: 'is the most surprising or dramatic observation anyone has made.', ok: 0 },
+            { t: 'comes from the most famous and respected scientist of the time.', ok: 0 }],
+            note: 'Evidence both theories explain can’t choose between them. Look for the observation only one can survive.' } },
+        { icon: 'paddle', title: 'Joule’s paddle wheel', yr: 'James Prescott Joule, 1840s',
+          text: 'Falling weights turn a paddle wheel in an insulated tank of water. Every time, the water’s temperature rises in exact proportion to the work done by the falling weights.',
+          cards: [
+            { t: 'Work and heat are interchangeable: the same amount of work always produces the same amount of heat.', k: 'valid', fb: 'This is the mechanical equivalent of heat, and it is what finally buried caloric.' },
+            { t: 'The paddle squeezes latent caloric out of the water.', k: 'break', fb: 'Then the heat would run out, and wouldn’t track the work so exactly.' },
+            { t: 'The falling weights release phlogiston into the water.', k: 'break', fb: 'Phlogiston died two acts ago.' },
+            { t: 'The water creates caloric from friction.', k: 'break', fb: 'Creating caloric breaks caloric’s own first rule. That’s an admission, not an explanation.' }],
+          why: { q: 'Joule measured about 4.16 joules of work per calorie of heat. Today’s value is 4.184. Where have you used 4.184?', opts: [
+            { t: 'The specific heat of water, 4.184 J/g·°C.', ok: 1 },
+            { t: 'The heat of fusion of ice, 334 J/g.', ok: 0 },
+            { t: 'The specific heat of iron, 0.449 J/g·°C.', ok: 0 }],
+            note: 'One calorie warms 1 g of water by 1 °C, and it equals 4.184 J. That is why water’s c is 4.184 J/g·°C.' } },
+        { icon: 'atoms', title: 'What temperature really is', yr: 'Clausius and Maxwell, 1850s–60s',
+          text: 'The kinetic theory replaces the fluid with motion. Which statement is the kinetic picture?',
+          cards: [
+            { t: 'Temperature measures the average kinetic energy of the particles; heat is energy passed from faster particles to slower ones in collisions.', k: 'valid', fb: 'This is the model you used all of Unit 1.' },
+            { t: 'Temperature measures how much caloric a substance holds.', k: 'break', fb: 'That is the fluid picture you just helped retire.' },
+            { t: 'Temperature measures the total energy in an object, so a warm bathtub is hotter than a sparkler.', k: 'break', fb: 'The bathtub holds more total energy, but the sparkler’s particles move far faster: higher temperature.' },
+            { t: 'Temperature measures how much phlogiston is left in a substance.', k: 'break', fb: 'Phlogiston was about burning, not temperature, and it is long gone.' }],
+          why: { q: 'In the kinetic picture, how does Rumford’s cannon make heat?', opts: [
+            { t: 'The drill’s work makes the metal’s particles move faster, so there is no fluid to run out.', ok: 1 },
+            { t: 'The drill squeezes caloric out of the particles, which slowly releases it as heat.', ok: 0 },
+            { t: 'Friction pulls heat in from the surrounding air and concentrates it in the metal.', ok: 0 }],
+            note: 'The new theory explains the old facts (calorimetry, latent heat) and the new ones (Rumford, Joule).' } },
+        { icon: 'chain', title: 'The pattern', yr: 'Looking back over 150 years',
+          text: 'Phlogiston and caloric both explained a great deal, and both fell. What finally brought each one down?',
+          cards: [
+            { t: 'Careful measurements the theory could fit only with ad hoc patches, plus a rival theory that explained the old facts and the new ones.', k: 'valid', fb: 'Negative weight, then squeezed caloric: patches piled up until a better theory arrived.' },
+            { t: 'A famous scientist declared it wrong, and everyone else followed his lead.', k: 'break', fb: 'Both theories outlived their famous critics. Evidence, not fame, did it.' },
+            { t: 'The theory never explained anything correctly, so it was easy to abandon.', k: 'break', fb: 'Both explained a great deal: smelting, calorimetry, latent heat.' },
+            { t: 'New instruments showed the old scientists had been careless with their data.', k: 'break', fb: 'Black, Priestley and Lavoisier were superb experimenters. Their data still holds up.' }],
+          why: { q: 'Our unit asks: in what sense is science both a process and a product?', opts: [
+            { t: 'The product is today’s best explanation; the process of testing it can replace it.', ok: 1 },
+            { t: 'The process ends once the product is published, so accepted theories don’t change.', ok: 0 },
+            { t: 'The product is a list of facts, and the process is just the steps used to find them.', ok: 0 }],
+            note: 'Today’s theories are products too, and the process is still running.' } }
+      ] }
+  ];
+
+  // =================== v2: bigger encounter pools (each run draws 4 + the fatal one per act; Act III draws 4) ===================
+  const MORE = [
+    [ // Act I · phlogiston (non-fatal)
+      { icon: 'fire', title: 'Logs become a handful of ash', yr: 'Every fireplace',
+        text: 'A heavy log burns all evening and leaves only a small heap of light, gray ash.',
+        cards: [
+          { t: 'The log was rich in phlogiston, and burning released it into the air, leaving light ash behind.', k: 'valid', fb: 'Rules 1 and 2 together. Every fireplace seemed to prove phlogiston right.' },
+          { t: 'The ash soaked up phlogiston from the flame and shrank.', k: 'break', fb: 'Rule 2 says burning releases phlogiston. The ash can’t be gaining it.' },
+          { t: 'The wood combined with part of the air, and most of the products escaped as invisible gases.', k: 'rival', fb: 'That is the modern explanation: carbon dioxide and water vapor fly off. Playing it concedes.' },
+          { t: 'The log was mostly water, and the fire only dried it out.', k: 'dismiss', fb: 'Dry wood burns the same way and still leaves only a little ash. The data rules this out.' }],
+        why: { q: 'Why did fireplaces make phlogiston so convincing?', opts: [
+          { t: 'Most fuels visibly lose mass as they burn, just as “something escapes” predicts.', ok: 1 },
+          { t: 'Phlogiston could be collected from chimneys and weighed.', ok: 0 },
+          { t: 'Wood ash weighs more than the log, which showed phlogiston has negative weight.', ok: 0 }],
+          note: 'The gases that escape (carbon dioxide and water vapor) are invisible, so the loss of mass looked exactly like phlogiston leaving.' } },
+      { icon: 'leaf', title: 'A sprig of mint', yr: 'Joseph Priestley, 1771',
+        text: 'Air in which a candle has burned out is sealed in a jar with a living sprig of mint. Days later, a candle burns in that air again.',
+        cards: [
+          { t: 'The plant absorbs phlogiston from the air, so the air can take in more before it is saturated.', k: 'valid', fb: 'Priestley’s own conclusion: plants “dephlogisticate” air. Rule 3 does the rest.' },
+          { t: 'The plant gives off a gas that burning needs.', k: 'rival', fb: 'That is the oxygen explanation: plants release oxygen. Playing it concedes.' },
+          { t: 'The plant adds more phlogiston to the air.', k: 'break', fb: 'Adding phlogiston would fill the air faster (rule 3) and put candles out, not relight them.' },
+          { t: 'Spoiled air slowly repairs itself if you wait long enough.', k: 'dismiss', fb: 'Priestley’s jars without plants stayed spoiled. The plant made the difference.' }],
+        why: { q: 'Why does this result count as support for phlogiston, not against it?', opts: [
+          { t: 'The theory explained it with an existing rule, and it fit the earlier jar experiments.', ok: 1 },
+          { t: 'Plants contain no phlogiston, so they can’t affect it either way.', ok: 0 },
+          { t: 'It was the first experiment in which phlogiston was weighed directly.', ok: 0 }],
+          note: 'A good defense explains new results with old rules. Priestley’s mint was a success for phlogiston, until oxygen explained it better.' } },
+      { icon: 'bell', title: 'The mouse under the jar', yr: 'Joseph Priestley, 1770s',
+        text: 'A mouse sealed under a glass jar breathes normally for a while, then struggles. A candle lowered into that air afterward goes out at once.',
+        cards: [
+          { t: 'Breathing, like burning, gives off phlogiston, so the mouse filled the air until it could hold no more.', k: 'valid', fb: 'Priestley’s explanation: breathing “phlogisticates” air, and saturated air can’t take any more (rule 3).' },
+          { t: 'The mouse used up the part of the air that both breathing and burning need.', k: 'rival', fb: 'That is Lavoisier’s oxygen explanation. Playing it concedes.' },
+          { t: 'The mouse soaked up all the phlogiston in the air.', k: 'break', fb: 'Air low in phlogiston should help a flame (rule 3), not put it out.' },
+          { t: 'The candle was faulty.', k: 'dismiss', fb: 'Every candle goes out in that air, every time.' }],
+        why: { q: 'What did this experiment suggest about breathing?', opts: [
+          { t: 'Breathing and burning change air in the same way, so they are related processes.', ok: 1 },
+          { t: 'Mice are richer in phlogiston than candles, so they burn more easily.', ok: 0 },
+          { t: 'Only flames change air; animals leave it untouched.', ok: 0 }],
+          note: 'Lavoisier later showed that burning and breathing both use oxygen. Respiration really is a slow combustion.' } },
+      { icon: 'flask', title: 'Inflammable air', yr: 'Henry Cavendish, 1766',
+        text: 'Iron or zinc dropped into dilute acid fizzes and dissolves. The gas given off is so light it rises, and it catches fire with a pop.',
+        cards: [
+          { t: 'The metal gives up its phlogiston, which escapes as this “inflammable air”; the metal is left as calx in the acid.', k: 'valid', fb: 'Rule 4 in reverse: metal minus phlogiston is calx. Cavendish suspected the gas was phlogiston itself, or rich in it.' },
+          { t: 'The gas comes from the acid, not from the metal.', k: 'rival', fb: 'That is the modern answer: the hydrogen comes from the acid. Playing it concedes.' },
+          { t: 'The metal soaks up phlogiston from the acid and turns into gas.', k: 'break', fb: 'A metal already holds its phlogiston (rule 4). Gaining more can’t turn it into a gas.' },
+          { t: 'The gas is ordinary air that was trapped inside the metal.', k: 'dismiss', fb: 'Ordinary air doesn’t pop into flame or rise so fast. Cavendish showed it is a different gas.' }],
+        why: { q: 'Why did the gas catching fire fit the phlogiston story?', opts: [
+          { t: 'Things that burn should be rich in phlogiston (rule 1), and this gas burns readily.', ok: 1 },
+          { t: 'The gas is heavy, and phlogiston was thought to be the heaviest substance.', ok: 0 },
+          { t: 'Acids were thought to be pure phlogiston, so every gas from an acid burns.', ok: 0 }],
+          note: 'We call Cavendish’s gas hydrogen. In 1783 Lavoisier showed that it burns to make water.' } }
+    ],
+    [ // Act II · caloric (non-fatal)
+      { icon: 'thermo', title: 'The rising thermometer', yr: 'Fahrenheit’s thermometers, 1700s',
+        text: 'Warm the bulb of a mercury thermometer and the mercury climbs the tube. Cool it and the mercury sinks back.',
+        cards: [
+          { t: 'Caloric flows into the mercury and takes up room between its particles, so the mercury swells.', k: 'valid', fb: 'Caloric is a fluid (rule 1), and a fluid takes up space. Thermometers made perfect sense in caloric terms.' },
+          { t: 'Heating creates new caloric inside the mercury.', k: 'break', fb: 'Rule 1: caloric is never created. It flows in from the flame.' },
+          { t: 'The mercury’s particles move faster and push each other apart.', k: 'rival', fb: 'That is the kinetic explanation. Playing it concedes.' },
+          { t: 'The glass shrinks when heated and squeezes the mercury up.', k: 'dismiss', fb: 'Glass expands slightly when heated. The measurements rule this out.' }],
+        why: { q: 'Why couldn’t thermal expansion decide between caloric and the kinetic theory?', opts: [
+          { t: 'Both explain it: more fluid takes more room, or faster particles push farther apart.', ok: 1 },
+          { t: 'Thermometers weren’t invented until after the kinetic theory won.', ok: 0 },
+          { t: 'Only liquids expand, and neither theory said anything about liquids.', ok: 0 }],
+          note: 'Evidence that both theories explain can’t choose between them. You’ll need that idea in Act III.' } },
+      { icon: 'beaker', title: 'The steam scald', yr: 'Joseph Black, 1760s',
+        text: 'Steam at 100 °C scalds skin far worse than the same mass of boiling water at 100 °C, though the thermometer reads the same for both.',
+        cards: [
+          { t: 'Steam holds a large store of latent caloric, which it releases as it condenses on the skin.', k: 'valid', fb: 'Rule 3: the same latent caloric Black found in melting ice, now in boiling.' },
+          { t: 'Steam is really hotter than 100 °C, and the thermometer can’t show it.', k: 'dismiss', fb: 'Thermometers read steam just fine. Both are at 100 °C.' },
+          { t: 'Condensing steam creates caloric.', k: 'break', fb: 'Rule 1: caloric is never created. It was already there, hidden.' },
+          { t: 'Water particles give off energy as they pull together into a liquid.', k: 'rival', fb: 'That is the kinetic explanation. Playing it concedes.' }],
+        why: { q: 'What modern quantity describes the hidden caloric in steam?', opts: [
+          { t: 'Heat of vaporization, ΔH<sub>vap</sub>.', ok: 1 },
+          { t: 'Specific heat of water, 4.184 J/g·°C.', ok: 0 },
+          { t: 'Heat of fusion, ΔH<sub>fus</sub>.', ok: 0 }],
+          note: 'Water’s heat of vaporization (2260 J/g) is almost seven times its heat of fusion (334 J/g). That’s why steam burns are so bad.' } },
+      { icon: 'piston', title: 'The fire piston', yr: 'Demonstrated across Europe, early 1800s',
+        text: 'Slam a piston down a closed tube of air, and a scrap of tinder at the bottom bursts into flame. Nothing hot touched it.',
+        cards: [
+          { t: 'Squeezing the air lowers its capacity for caloric, so latent caloric is forced out and becomes sensible.', k: 'valid', fb: 'Rules 3 and 4, the same defense as the hammered bar. Caloric theorists explained squeezed air this way.' },
+          { t: 'The piston creates caloric by striking the air.', k: 'break', fb: 'Rule 1: caloric is never created.' },
+          { t: 'The work of the piston speeds up the air particles.', k: 'rival', fb: 'That is the kinetic explanation. Playing it concedes.' },
+          { t: 'Caloric flows in from the hand pushing the piston.', k: 'break', fb: 'A hand is far cooler than burning tinder. Caloric doesn’t flow uphill (rule 2).' }],
+        why: { q: 'What does the caloric defense predict if the squeezed air is allowed to expand again?', opts: [
+          { t: 'Its capacity rises again, it soaks up caloric, and it cools.', ok: 1 },
+          { t: 'Nothing changes: the caloric that came out is gone for good.', ok: 0 },
+          { t: 'It gets even hotter, because expanding creates more caloric.', ok: 0 }],
+          note: 'Expanding air really does cool. Both theories predicted that, so it settled nothing.' } },
+      { icon: 'mirror', title: 'Pictet’s mirrors', yr: 'Marc-Auguste Pictet, Geneva, 1790',
+        text: 'Two curved mirrors face each other across a room. A hot iron ball at one focus warms a thermometer at the other. Put a flask of ice there instead, and the thermometer <b>falls</b>.',
+        cards: [
+          { t: 'The thermometer radiates caloric toward the ice faster than the ice sends caloric back, so it loses more than it gains.', k: 'valid', fb: 'Pierre Prévost’s explanation (1791), built on rule 2: everything radiates caloric, and the net flow is from warm to cold.' },
+          { t: 'The ice gives off “cold rays” that the mirrors focus onto the thermometer.', k: 'break', fb: 'Your theory has no cold fluid. Cooling is caloric leaving.' },
+          { t: 'The ice destroys caloric in the room.', k: 'break', fb: 'Rule 1: caloric is never destroyed.' },
+          { t: 'The thermometer’s particles slow down as they send out energy.', k: 'rival', fb: 'That is close to the modern picture. Playing it concedes.' }],
+        why: { q: 'Which part of Prévost’s explanation do we still use?', opts: [
+          { t: 'Objects exchange heat both ways, and the net flow is from hot to cold.', ok: 1 },
+          { t: 'Cold is a real substance that can be focused like light.', ok: 0 },
+          { t: 'Only very hot objects radiate heat; cool ones don’t.', ok: 0 }],
+          note: 'Prévost’s “theory of exchanges” outlived caloric. Everything radiates; warmer things radiate more.' } }
+    ],
+    [ // Act III · build the case (middle exhibits)
+      { icon: 'can', title: 'Why gases push', yr: 'Daniel Bernoulli, 1738; Rudolf Clausius, 1857',
+        text: 'A sealed can of air is heated, and the pressure inside rises. Which explanation belongs in the new, kinetic theory?',
+        cards: [
+          { t: 'Pressure is countless particles striking the walls; heating makes them strike harder and more often.', k: 'valid', fb: 'Bernoulli proposed this in 1738, a century too early. Clausius made it rigorous.' },
+          { t: 'Caloric fills the can and pushes outward on the walls.', k: 'break', fb: 'That is the fluid picture you are retiring.' },
+          { t: 'The air particles swell when heated until they press on the walls.', k: 'break', fb: 'Particles don’t grow when heated; they move faster.' },
+          { t: 'Heating creates new air particles inside the can.', k: 'break', fb: 'The can is sealed. The number of particles doesn’t change.' }],
+        why: { q: 'Why is this a strong point for the kinetic theory?', opts: [
+          { t: 'One idea, moving particles, explains temperature, heat flow, and pressure together.', ok: 1 },
+          { t: 'It shows caloric has weight, because the pressure rose.', ok: 0 },
+          { t: 'Nobody had measured gas pressure before the kinetic theory.', ok: 0 }],
+          note: 'A theory that ties many observations together with one mechanism is hard to beat.' } },
+      { icon: 'micro', title: 'The dancing specks', yr: 'Robert Brown, 1827',
+        text: 'Under a microscope, tiny specks from pollen grains jitter endlessly in a drop of still water. They never settle, and the motion never runs down.',
+        cards: [
+          { t: 'The water’s own particles are always moving and knock the tiny specks around.', k: 'valid', fb: 'Brown couldn’t explain it. In 1905 Einstein showed it is exactly what moving water molecules should do: the kinetic theory made visible.' },
+          { t: 'The specks are alive and swimming.', k: 'break', fb: 'Brown tested this himself: specks of powdered glass and rock jittered the same way.' },
+          { t: 'Caloric currents swirl through the water.', k: 'break', fb: 'That is the fluid you are replacing, and the drop was at one even temperature.' },
+          { t: 'Light from the microscope pushes the specks.', k: 'break', fb: 'The jitter is the same however the drop is lit.' }],
+        why: { q: 'What does motion that “never runs down” suggest?', opts: [
+          { t: 'The particles of a liquid are always moving, even when it looks perfectly still.', ok: 1 },
+          { t: 'Water creates energy out of nothing.', ok: 0 },
+          { t: 'Pollen holds a store of caloric that leaks out slowly.', ok: 0 }],
+          note: 'Brownian motion is why a drop of food coloring spreads through still water.' } },
+      { icon: 'scroll', title: 'The new law', yr: 'Hermann von Helmholtz, 1847',
+        text: 'Caloric’s first rule said heat is never created or destroyed. Joule showed that work can become heat. What law takes the old rule’s place?',
+        cards: [
+          { t: 'Energy is never created or destroyed; it changes form, and heat is one of those forms.', k: 'valid', fb: 'The conservation of energy, today called the first law of thermodynamics.' },
+          { t: 'Heat is created whenever work is done, so the total energy keeps growing.', k: 'break', fb: 'Work becomes heat; it isn’t added on top. Joule found an exact exchange rate.' },
+          { t: 'Caloric is conserved, but only in sealed containers.', k: 'break', fb: 'Rumford’s cannon and Joule’s paddle ended caloric, sealed or not.' },
+          { t: 'Heat can never be turned back into work.', k: 'break', fb: 'Steam engines do it every day, though never perfectly.' }],
+        why: { q: 'Why does “heat lost = heat gained” still work in your calorimetry labs?', opts: [
+          { t: 'Energy is conserved: in an insulated system, what one object loses the other gains.', ok: 1 },
+          { t: 'Caloric really does exist inside calorimeters.', ok: 0 },
+          { t: 'Water creates exactly as much heat as the metal destroys.', ok: 0 }],
+          note: 'Caloric’s best idea, conservation, survived. It just belongs to energy, not to a fluid.' } },
+      { icon: 'beaker', title: 'Why sweat cools', yr: 'The kinetic theory, 1850s',
+        text: 'Water evaporating from skin cools it. Which kinetic explanation fits?',
+        cards: [
+          { t: 'The fastest particles escape, so the average kinetic energy of the water left behind drops.', k: 'valid', fb: 'Temperature is an average. Remove the fastest particles and the average falls.' },
+          { t: 'The escaping water carries caloric away into the air.', k: 'break', fb: 'That is the caloric explanation, the one you are replacing.' },
+          { t: 'Every particle slows down by the same amount as the water evaporates.', k: 'break', fb: 'Evaporation picks out the fastest particles. It isn’t an even slowdown.' },
+          { t: 'Evaporating water destroys energy.', k: 'break', fb: 'Energy is conserved. It leaves with the escaping particles.' }],
+        why: { q: 'Why does a breeze make wet skin feel even cooler?', opts: [
+          { t: 'It sweeps away escaped particles, so evaporation keeps going faster.', ok: 1 },
+          { t: 'Wind is made of cold particles that slow down the skin’s particles.', ok: 0 },
+          { t: 'The breeze adds caloric to the water on the skin.', ok: 0 }],
+          note: 'That’s why you shiver climbing out of a pool on a windy day.' } }
+    ]
+  ];
+  // A second fatal anomaly for Act I (each run uses one of the two).
+  const TIN = { icon: 'retort', title: 'Tin in a sealed flask', yr: 'Antoine Lavoisier, 1774', fatal: 1,
+    text: 'Lavoisier seals tin inside a glass flask and weighs the whole thing. He heats it until a calx forms; the sealed flask weighs exactly the same as before. When he opens it, air rushes in, and the flask now weighs more, by the same amount the tin gained.',
+    cards: [
+      { t: 'Phlogiston has negative weight.', k: 'patch', fb: 'Then the sealed flask should have gotten heavier as phlogiston left the tin. Its weight didn’t change at all.' },
+      { t: 'Particles of fire passed through the glass and joined the tin.', k: 'dismiss', fb: 'Robert Boyle’s old idea. But the sealed flask weighed the same before and after heating: nothing came through the glass.' },
+      { t: 'The tin released phlogiston into the air inside the flask.', k: 'break', fb: 'Then the air inside should be fuller. Instead, fresh air rushed in when the flask was opened.' }],
+    why: { q: 'Why is this anomaly fatal?', opts: [
+      { t: 'The tin gained exactly the mass of the air that rushed back in: something in air combines with metal.', ok: 1 },
+      { t: 'Tin contains no phlogiston, so this experiment can’t test the theory.', ok: 0 },
+      { t: 'Lavoisier’s balance was the most expensive in Europe, so his result had to be accepted.', ok: 0 }],
+      note: 'A sealed system kept the same total mass, so the calx’s extra mass came from the air inside. That is the conservation of mass.' } };
+  {
+    const byT = (a, t) => ACTS[a].enc.find(E => E.title === t);
+    byT(0, 'The ash is heavier').keep = 1;            // sets up negative weight for the fatal anomaly and Act III
+    byT(1, 'The hammered bar').keep = 1;              // sets up the squeezed-caloric defense Rumford tests
+    byT(2, 'Pick your strongest exhibit').keep = 1;
+    byT(2, 'The pattern').keep = 1;
+    const f0 = ACTS[0].enc.findIndex(E => E.fatal), f1 = ACTS[1].enc.findIndex(E => E.fatal);
+    ACTS[0].enc.splice(f0, 0, ...MORE[0]); ACTS[0].enc.push(TIN);
+    ACTS[1].enc.splice(f1, 0, ...MORE[1]);
+    ACTS[2].enc.splice(ACTS[2].enc.length - 1, 0, ...MORE[2]);
+  }
+  const PER_ACT = [4, 4, 4];   // non-fatal encounters per act per run (+ one fatal in Acts I and II): 14 in all
+  const SEEN_KEY = 'anomaly_seen_v1';
+  function pickSel() {
+    let S = {}; try { S = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) {}
+    const takeFresh = (key, ids, n) => {
+      let seen = (S[key] || []).filter(i => ids.includes(i)), out = [];
+      let fresh = ids.filter(i => !seen.includes(i));
+      while (out.length < n) {
+        if (!fresh.length) { seen = []; fresh = ids.filter(i => !out.includes(i)); }
+        const i = fresh.splice(Math.floor(Math.random() * fresh.length), 1)[0]; out.push(i); seen.push(i);
+      }
+      S[key] = seen; return out;
+    };
+    const sel = ACTS.map((A, a) => {
+      const idx = A.enc.map((E, i) => i), keep = idx.filter(i => A.enc[i].keep), fat = idx.filter(i => A.enc[i].fatal), rest = idx.filter(i => !A.enc[i].keep && !A.enc[i].fatal);
+      const chosen = keep.concat(takeFresh('a' + a, rest, PER_ACT[a] - keep.length)).sort((x, y) => x - y);
+      return fat.length ? chosen.concat(takeFresh('f' + a, fat, 1)) : chosen;
+    });
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(S)); } catch (e) {}
+    return sel;
+  }
+  let FLAT = [];
+  const buildFlat = sel => { FLAT = []; sel.forEach((ids, a) => ids.forEach(e => FLAT.push({ a, e }))); };
+  const actLen = a => FLAT.filter(f => f.a === a).length;
+
+  const TOTAL = PER_ACT.reduce((s, n) => s + n, 0) + 2;
+
+  // =================== icons (engraving style) ===================
+  const S = 'stroke="#2a1a0c" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const ICONS = {
+    candle: `<path ${S} d="M28 82h40M33 82V40c0-14 30-14 30 0v42"/><rect x="43" y="56" width="10" height="26" ${S}/><path ${S} d="M48 56v-5"/><path d="M48 50c-4-5 0-10 0-13 4 5 4 9 0 13z" fill="#c9732a"/>`,
+    crucible: `<path ${S} d="M28 40h40l-6 34H34z"/><path ${S} d="M24 82h48M30 74l-4 8M66 74l4 8"/><circle cx="40" cy="50" r="3" fill="#2a1a0c"/><circle cx="52" cy="54" r="3" fill="#2a1a0c"/><path d="M38 62h20" stroke="#b0b0b0" stroke-width="5"/>`,
+    scale: `<path ${S} d="M48 20v58M30 82h36M20 34h56"/><path ${S} d="M20 34l-8 20h16zM76 34l-8 16h16z"/><path d="M12 54h16" stroke="#2a1a0c" stroke-width="3"/><circle cx="76" cy="47" r="4" fill="#d9d0c0" stroke="#2a1a0c"/>`,
+    flask: `<path ${S} d="M40 18h16M42 18v20L26 76h44L54 38V18"/><path d="M33 64h30l4 10H29z" fill="#b8361e" opacity=".55"/><path ${S} d="M74 30c6 4 6 10 0 14"/>`,
+    retort: `<circle cx="34" cy="58" r="16" ${S}/><path ${S} d="M46 48l34-22M80 26v40"/><path d="M24 64h20" stroke="#b8361e" stroke-width="5"/><path ${S} d="M70 66h20v14H70z"/>`,
+    beaker: `<path ${S} d="M26 26v52h44V26"/><path d="M27 50h42v27H27z" fill="#9db7d6" opacity=".6"/><rect x="40" y="56" width="16" height="14" fill="#6b6f76" stroke="#2a1a0c"/><path ${S} d="M22 26h52"/>`,
+    ice: `<rect x="26" y="34" width="22" height="22" rx="3" fill="#e4f2fb" stroke="#2a1a0c" stroke-width="2"/><rect x="46" y="44" width="24" height="24" rx="3" fill="#e4f2fb" stroke="#2a1a0c" stroke-width="2"/><path ${S} d="M78 18v50"/><circle cx="78" cy="74" r="6" fill="#b8361e"/><path d="M75 46h6" stroke="#2a1a0c" stroke-width="2"/><text x="64" y="40" font-size="10" fill="#2a1a0c">0°</text>`,
+    thermo: `<path ${S} d="M34 16v54M62 16v54"/><circle cx="34" cy="76" r="7" fill="#b8361e"/><circle cx="62" cy="76" r="7" fill="#b8361e"/><path d="M34 70V30" stroke="#b8361e" stroke-width="4"/><path d="M62 70V62" stroke="#b8361e" stroke-width="4"/><text x="24" y="92" font-size="10">Fe</text><text x="50" y="92" font-size="10">H₂O</text>`,
+    hammer: `<path ${S} d="M20 70h56M30 70v12M66 70v12"/><rect x="34" y="60" width="34" height="8" fill="#c9732a" stroke="#2a1a0c"/><path ${S} d="M58 20l14 14-6 6-14-14zM62 30L40 52"/>`,
+    cannon: `<path ${S} d="M14 48l58-14 6 16-58 14z"/><circle cx="30" cy="70" r="12" ${S}/><path ${S} d="M78 42h12M84 36v14"/><path d="M14 78h72" stroke="#6a9bd1" stroke-width="5" opacity=".7"/>`,
+    scroll: `<path ${S} d="M26 20h44v60H26zM26 20c-6 0-6 10 0 10M70 80c6 0 6-10 0-10"/><path d="M34 36h28M34 46h28M34 56h20" stroke="#2a1a0c" stroke-width="1.6"/>`,
+    paddle: `<rect x="22" y="40" width="40" height="40" ${S}/><path d="M23 50h38v29H23z" fill="#9db7d6" opacity=".6"/><path ${S} d="M42 28v40M32 60h20M42 50v20"/><path ${S} d="M42 28h36v30"/><rect x="72" y="58" width="12" height="14" fill="#6b6f76" stroke="#2a1a0c"/>`,
+    atoms: `<circle cx="30" cy="34" r="6" fill="#2f6b4f"/><circle cx="62" cy="28" r="6" fill="#2f6b4f"/><circle cx="46" cy="60" r="6" fill="#2f6b4f"/><circle cx="72" cy="66" r="6" fill="#2f6b4f"/><path ${S} d="M38 30l10-2M54 70l10-2M24 26l-6-6M70 20l8-6M40 66l-8 6M80 72l6 6"/>`,
+    fire: `<path ${S} d="M22 80h52M30 80l12-14M66 80L54 66"/><path d="M48 70c-14-6-10-22 0-34 2 10 10 12 8 24 4-4 4-8 2-12 8 8 6 20-10 22z" fill="#c9732a" stroke="#2a1a0c" stroke-width="2"/>`,
+    leaf: `<path ${S} d="M30 80h36l-4-18H34z"/><path ${S} d="M48 62V30"/><path d="M48 44c-14 0-20-10-20-18 12 0 20 6 20 18zM48 36c12 0 18-8 18-16-10 0-18 6-18 16z" fill="#6f9a5a" stroke="#2a1a0c" stroke-width="2"/>`,
+    bell: `<path ${S} d="M28 78V40c0-18 40-18 40 0v38M22 78h52"/><ellipse cx="48" cy="70" rx="9" ry="6" fill="#9a8a7a" stroke="#2a1a0c"/><circle cx="55" cy="67" r="3" fill="#9a8a7a" stroke="#2a1a0c"/><path ${S} d="M39 72c-6 2-8 0-10-3"/>`,
+    piston: `<rect x="38" y="30" width="20" height="50" ${S}/><path ${S} d="M48 14v30M36 14h24M40 44h16"/><path d="M41 72h14v6H41z" fill="#c9732a"/>`,
+    mirror: `<path ${S} d="M16 26c8 14 8 30 0 44M80 26c-8 14-8 30 0 44"/><circle cx="28" cy="48" r="6" fill="#b8361e"/><path ${S} d="M68 36v20"/><circle cx="68" cy="60" r="4" fill="#b8361e"/><path d="M24 40l44 4M24 56l44-4" stroke="#c9732a" stroke-width="1.5" stroke-dasharray="3 3"/>`,
+    can: `<rect x="30" y="24" width="36" height="52" rx="4" ${S}/><circle cx="40" cy="40" r="3" fill="#2f6b4f"/><circle cx="56" cy="50" r="3" fill="#2f6b4f"/><circle cx="44" cy="62" r="3" fill="#2f6b4f"/><path ${S} d="M43 40l9 7M53 53l-6 7M26 50h-8M70 50h8"/><path d="M28 84c4-6 8-6 12 0s8 6 12 0 8-6 12 0" stroke="#c9732a" stroke-width="2.5" fill="none"/>`,
+    micro: `<path ${S} d="M40 16l14 8-14 26-10-6zM46 48l14 20M24 82h48M58 82c4-10 0-18-8-22"/><circle cx="70" cy="30" r="12" fill="#e4f2fb" stroke="#2a1a0c" stroke-width="2"/><circle cx="66" cy="27" r="2" fill="#2a1a0c"/><circle cx="74" cy="33" r="2" fill="#2a1a0c"/><circle cx="70" cy="24" r="1.6" fill="#2a1a0c"/>`,
+    chain: `<circle cx="24" cy="48" r="12" fill="#f1d9d2" stroke="#a8321e" stroke-width="2"/><circle cx="50" cy="48" r="12" fill="#dde5f0" stroke="#2d4a7a" stroke-width="2"/><circle cx="76" cy="48" r="12" fill="#dbe9e1" stroke="#2f6b4f" stroke-width="2"/><path ${S} d="M36 48h2M62 48h2"/><text x="19" y="52" font-size="11">Φ</text><text x="45" y="52" font-size="11">C</text><text x="71" y="52" font-size="11">K</text>`
+  };
+  const icon = k => `<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">${ICONS[k] || ''}</svg>`;
+
+  // =================== state + save ===================
+  const st = { sel: null, att: null, paused: false, who: '', pos: 0, stage: 'card', stars: 0, cardOk: [], whyOk: [], integrity: 10, picked: null, active: 0, t0: 0, done: false, leader: null, lb: null };
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, sel: st.sel, att: st.att, who: st.who, pos: st.pos, stage: st.stage, stars: st.stars, cardOk: st.cardOk, whyOk: st.whyOk, integrity: st.integrity, picked: st.picked, active: st.active })); } catch (e) {} }
+  function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 2 && d.who && d.sel ? d : null; } catch (e) { return null; } }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  let lastAct = Date.now();
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+  setInterval(() => {
+    const playing = st.t0 && !st.done && (!$('game').classList.contains('hidden') || !$('between').classList.contains('hidden'));
+    if (playing && !st.paused && document.visibilityState === 'visible' && Date.now() - lastAct < 120000) { st.active++; if (st.active % 15 === 0) save(); }
+  }, 1000);
+
+  // =================== screens ===================
+  const cur = () => { const f = FLAT[st.pos]; return { A: ACTS[f.a], E: ACTS[f.a].enc[f.e], a: f.a, e: f.e }; };
+  function hud() { $('hstats').innerHTML = st.t0 && !st.done ? `Encounter <b>${Math.min(st.pos + 1, TOTAL)}</b> / ${TOTAL} · <span class="stars">★</span> <b>${st.stars}</b> / ${TOTAL * 2}${st.att && st.att.n ? (st.att.r ? ` · ranked run ${st.att.n} of 2` : ' · practice run') : ''}` : ''; $('pzBtn').classList.toggle('hidden', !st.t0 || st.done); }
+
+  function actIntro(a) {
+    const A = ACTS[a];
+    $('game').classList.add('hidden'); const b = $('between'); b.classList.remove('hidden');
+    b.innerHTML = `<div class="eyebrow" style="color:${A.color}">${A.name}</div><h2>${A.evidence ? 'Switch sides' : 'Your theory: ' + A.theory}</h2>
+      <p style="max-width:640px;margin:6px auto">${A.intro}</p>
+      <div style="max-width:560px;margin:8px auto;text-align:left;border-top:1px solid var(--line);padding-top:6px"><div class="eyebrow">${A.evidence ? 'What makes evidence decisive' : 'The rules of your theory'}</div><ol style="margin:4px 0 0 20px">${A.rules.map(r => `<li>${r}</li>`).join('')}</ol></div>
+      <button class="btn" id="goAct" style="margin-top:10px">${a === 0 ? 'Face the first anomaly →' : 'Begin →'}</button>`;
+    $('goAct').addEventListener('click', () => { b.classList.add('hidden'); $('game').classList.remove('hidden'); draw(); });
+    hud();
+  }
+
+  function draw() {
+    const { A, E } = cur();
+    const pct = A.evidence ? Math.round(100 * st.cardOk.slice(FLAT.findIndex(f => f.a === cur().a)).filter(Boolean).length / actLen(cur().a)) : st.integrity * 10;
+    $('theory').innerHTML = `<div class="eyebrow" style="color:${A.color}">${A.name}</div><h3>${A.theory}</h3>
+      <ol>${A.rules.map(r => `<li>${r}</li>`).join('')}</ol>
+      <div class="eyebrow">${A.meter}</div><div class="meter"><i style="width:${pct}%;background:${A.color}"></i></div>
+      <p class="stats" style="margin:8px 0 0">${A.evidence ? 'Choose the card that best makes the case.' : 'Play a defense that uses only these rules. If none works, say so.'}</p>`;
+    const cards = st.order && st.order.pos === st.pos ? st.order.cards : shuffle(E.cards.map((c, i) => i));
+    st.order = { pos: st.pos, cards };
+    $('anom').innerHTML = `<div class="eyebrow">${A.evidence ? 'Exhibit' : 'Anomaly'} ${st.pos + 1 - FLAT.findIndex(f => f.a === cur().a)} of ${actLen(cur().a)}</div>
+      <div class="anomcard">${icon(E.icon)}<div><h3>${E.title}</h3><div class="yr">${E.yr}</div><p style="margin:6px 0 0">${E.text}</p></div></div>
+      <div class="hand">${cards.map(i => `<button class="card" data-i="${i}"><span class="ct">${A.evidence ? 'Evidence' : 'Defense'}</span>${E.cards[i].t}</button>`).join('')}</div>
+      ${A.evidence ? '' : '<div class="concede"><button class="btn ghost" id="noDef">No defense works</button></div>'}
+      <div id="res"></div>`;
+    $('anom').querySelectorAll('.card').forEach(b => b.addEventListener('click', () => playCard(+b.dataset.i)));
+    if ($('noDef')) $('noDef').addEventListener('click', () => playCard(-1));
+    hud();
+    if (st.stage === 'why' && st.picked != null) showCardResult(true);
+  }
+
+  function playCard(i) {
+    if (st.stage !== 'card') return;
+    const { E } = cur();
+    const ok = E.fatal ? i === -1 : i >= 0 && (E.cards[i].k === 'valid' || E.cards[i].k === 'patch');
+    st.picked = i; st.cardOk[st.pos] = ok; if (ok) st.stars++;
+    const A = cur().A;
+    if (!A.evidence) {
+      if (E.fatal) st.integrity = 0;
+      else if (!ok) st.integrity = Math.max(0, st.integrity - 3);
+      else if (E.cards[i].k === 'patch') st.integrity = Math.max(0, st.integrity - 2);
+    }
+    st.stage = 'why'; save();
+    showCardResult(false);
+  }
+
+  function showCardResult(restored) {
+    const { A, E } = cur(), i = st.picked, ok = st.cardOk[st.pos];
+    $('anom').querySelectorAll('.card').forEach(b => {
+      b.disabled = true; const j = +b.dataset.i, c = E.cards[j];
+      if (j === i) b.classList.add('pick');
+      if (!E.fatal && (c.k === 'valid' || c.k === 'patch')) b.classList.add('ok'); else if (j === i) b.classList.add('no');
+    });
+    if ($('noDef')) { $('noDef').disabled = true; if (i === -1) $('noDef').style.outline = '3px solid #9a6a00'; }
+    let cls, v, msg;
+    if (E.fatal) {
+      if (ok) { cls = 'g'; v = '★ Correct call: no honest defense is left'; msg = 'Every card would have broken a rule or ignored the measurements.'; }
+      else { cls = 'b'; v = 'The defense fails'; msg = (i >= 0 ? E.cards[i].fb + ' ' : '') + 'No card could save the theory here. The right call was “No defense works.”'; }
+      msg += ` <i>${A.theory} collapses.</i>`;
+    } else if (i === -1) { cls = 'b'; v = 'Too soon'; msg = 'A defense inside the rules exists. The theory isn’t beaten yet: the green card shows it.'; }
+    else {
+      const c = E.cards[i];
+      if (c.k === 'valid') { cls = 'g'; v = A.evidence ? '★ Strong evidence' : '★ Defended'; }
+      else if (c.k === 'patch') { cls = 's'; v = '★ Defended, with a patch'; }
+      else { cls = 'b'; v = { break: A.evidence ? 'Weak evidence' : 'Backfired: it breaks your own rules', rival: 'Conceded: that’s the rival theory', dismiss: 'Throwing out the data' }[c.k]; }
+      msg = c.fb;
+    }
+    const W = E.why, order = st.wOrder && st.wOrder.pos === st.pos ? st.wOrder.o : shuffle(W.opts.map((o, j) => j));
+    st.wOrder = { pos: st.pos, o: order };
+    $('res').innerHTML = `<div class="fb ${cls}"><span class="v">${v}</span><br>${msg}</div>
+      <div class="why"><div class="eyebrow">Now explain ★</div><div style="margin:2px 0 4px">${W.q}</div>
+      ${order.map(j => `<button class="opt" data-j="${j}">${W.opts[j].t}</button>`).join('')}</div><div id="res2"></div>`;
+    $('res').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answerWhy(+b.dataset.j)));
+    if (!restored) $('res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // refresh meter
+    const m = $('theory').querySelector('.meter > i');
+    if (m && !A.evidence) m.style.width = st.integrity * 10 + '%';
+    if (m && A.evidence) { const s0 = FLAT.findIndex(f => f.a === cur().a); m.style.width = Math.round(100 * st.cardOk.slice(s0).filter(Boolean).length / actLen(cur().a)) + '%'; }
+    hud();
+  }
+
+  function answerWhy(j) {
+    if (st.stage !== 'why') return;
+    const { E } = cur(), ok = !!E.why.opts[j].ok;
+    st.whyOk[st.pos] = ok; if (ok) st.stars++;
+    st.stage = 'done'; save();
+    $('res').querySelectorAll('.opt').forEach(b => { b.disabled = true; const k = +b.dataset.j; if (E.why.opts[k].ok) b.classList.add('ok'); else if (k === j) b.classList.add('no'); });
+    const last = st.pos === TOTAL - 1, actEnd = !last && FLAT[st.pos + 1].a !== FLAT[st.pos].a;
+    $('res2').innerHTML = `<div class="fb ${ok ? 'g' : 'b'}"><span class="v">${ok ? '★ Right reasoning' : 'Not quite'}</span><br>${E.why.note}</div>
+      <div style="text-align:right;margin-top:8px"><button class="btn" id="nextBtn">${last ? 'Close the case →' : actEnd ? 'Act complete →' : 'Next anomaly →'}</button></div>`;
+    $('nextBtn').addEventListener('click', next);
+    hud();
+  }
+
+  function next() {
+    const prevAct = FLAT[st.pos].a;
+    st.pos++; st.stage = 'card'; st.picked = null;
+    if (st.pos >= TOTAL) return finish();
+    if (FLAT[st.pos].a !== prevAct) { st.integrity = 10; save(); return actEnd(prevAct); }
+    save(); draw();
+  }
+
+  function actEnd(a) {
+    const A = ACTS[a], idx = FLAT.map((f, i) => i).filter(i => FLAT[i].a === a);
+    const got = idx.reduce((s, i) => s + (st.cardOk[i] ? 1 : 0) + (st.whyOk[i] ? 1 : 0), 0);
+    $('game').classList.add('hidden'); const b = $('between'); b.classList.remove('hidden');
+    const line = a === 0 ? 'Phlogiston is finished. Lavoisier’s oxygen explains burning, and the mass gain your own lab measured.' : 'Caloric is cracked, though its defenders hung on for decades.';
+    b.innerHTML = `<div class="eyebrow" style="color:${A.color}">${A.name} · complete</div><h2>${A.theory} falls</h2>
+      <p class="stars" style="font-size:22px">${'★'.repeat(got)}<span style="color:#d8ccb4">${'★'.repeat(idx.length * 2 - got)}</span></p>
+      <p>${got} of ${idx.length * 2} stars. ${line}</p>
+      <p class="stats">Progress saved. You can stop here and come back later in this browser; the clock only runs while you play.</p>
+      <button class="btn" id="goNext">Continue →</button>`;
+    $('goNext').addEventListener('click', () => actIntro(a + 1));
+    hud();
+  }
+
+  // =================== finish + leaderboard ===================
+  const lbOn = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(SCORE_URL);
+  const api = async p => (await fetch(SCORE_URL + '?' + new URLSearchParams(Object.assign({ game: GAME }, p)))).json();
+  const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  function lbHtml() {
+    if (!lbOn()) return 'Leaderboard not set up yet.';
+    const d = st.lb; if (!d) return 'Posting your score…';
+    if (d.error || !d.ok) return 'Leaderboard unavailable right now. Your completion record above still counts.';
+    const rows = d.top.map((x, i) => `<tr class="${i + 1 === d.rank ? 'me' : ''}"><td style="width:26px;color:var(--muted)">${i + 1}</td><td>${esc(x.n)}</td><td style="text-align:right"><b>${x.p} ★</b></td><td class="stats">${mmss(x.t)}</td></tr>`).join('');
+    const you = (d.practice ? '<b>Practice run:</b> only your first two runs are ranked, so this one doesn’t change the board. ' : '') + (d.rank ? `Your best ranked run is <b>#${d.rank}</b> of ${d.total} this school year. ` : '');
+    const rec = d.record ? ` All-time record: <b>${esc(d.record.n)}</b>, ${d.record.p} ★ (${esc(d.record.yr)}).` : '';
+    return `<table class="lb">${rows}</table><div class="stats" style="margin-top:6px">${you}Each student’s better run of his first two counts; ties go to less playing time.${rec}</div>`;
+  }
+  function showLb() { const b = $('lbBox'); if (b) b.innerHTML = lbHtml(); }
+  async function postScore() {
+    st.lb = null; showLb(); if (!lbOn()) return;
+    try { const d = await api({ action: 'add', name: st.who, stars: st.stars, secs: st.active, token: (st.att && st.att.token) || '' }); st.lb = d; if (d.ok && d.top[0]) st.leader = d.top[0]; }
+    catch (e) { st.lb = { error: true }; }
+    showLb(); layout();
+  }
+  async function loadLeader() { if (!lbOn()) return; try { const d = await api({ action: 'top' }); if (d.ok && d.top[0]) { st.leader = d.top[0]; layout(); } } catch (e) {} }
+
+  function finish() {
+    st.done = true; clearSave();
+    const complete = FLAT.every((f, i) => st.cardOk[i] !== undefined && st.whyOk[i] !== undefined);
+    const when = new Date().toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    $('game').classList.add('hidden'); $('between').classList.add('hidden');
+    const f = $('finish'); f.classList.remove('hidden');
+    f.innerHTML = `<div class="eyebrow">Case closed</div><h2>Heat is motion.</h2>
+      <p>You defended two theories as long as honest defenders could, and helped the evidence retire them both.</p>
+      <div class="record"><div class="eyebrow">Completion record</div><div style="font-size:19px"><b>Anomaly completed by ${esc(st.who)}</b></div>
+        <div class="stats">${when} · <span class="stars">★</span> <b>${st.stars}</b> / ${TOTAL * 2} · playing time ${mmss(st.active)}</div></div>
+      <div class="eyebrow">🏆 Leaderboard · most stars</div><div id="lbBox" class="stats">${lbHtml()}</div>
+      <p class="stats"><b style="color:var(--gold)">Tier 2:</b> screenshot this whole screen and hand in your case log.</p>
+      <button class="btn" id="again">Practice again</button>`;
+    $('again').addEventListener('click', () => { Object.assign(st, { pos: 0, stage: 'card', stars: 0, cardOk: [], whyOk: [], integrity: 10, picked: null, active: 0, done: false, lb: null, t0: Date.now(), sel: pickSel(), order: null, wOrder: null }); buildFlat(st.sel); startRun(); f.classList.add('hidden'); actIntro(0); });
+    hud(); layout();
+    if (complete) postScore(); else { st.lb = { error: true }; showLb(); }
+  }
+
+  // =================== start / resume ===================
+  const who = $('who'), startBtn = $('start');
+  who.addEventListener('input', () => { startBtn.disabled = who.value.trim().split(/\s+/).filter(Boolean).length < 2; });
+  who.addEventListener('keydown', e => { if (e.key === 'Enter') startBtn.click(); });
+  startBtn.addEventListener('click', () => {
+    if (startBtn.disabled) return;
+    clearSave(); Object.assign(st, { who: who.value.trim().replace(/\s+/g, ' '), pos: 0, stage: 'card', stars: 0, cardOk: [], whyOk: [], integrity: 10, picked: null, active: 0, t0: Date.now(), done: false, sel: pickSel(), order: null, wOrder: null }); buildFlat(st.sel); startRun();
+    $('intro').classList.add('hidden'); save(); actIntro(0);
+  });
+  // Every run started is an attempt: the leaderboard numbers it (ranked 1–2, then practice).
+  function startRun() {
+    let tk = ''; try { tk = crypto.randomUUID(); } catch (e) { tk = Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    const a = st.att = { n: 0, token: tk };
+    if (!lbOn()) return;
+    api({ action: 'start', name: st.who, token: tk }).then(d => { if (d.ok && d.attempt && st.att === a) { a.n = d.attempt; a.r = d.ranked; save(); hud(); } }).catch(() => {});
+  }
+  let peekT = 0;
+  function peek() {
+    const n = who.value.trim().replace(/\s+/g, ' '), box = $('attInfo');
+    if (!lbOn() || !/^\S+ \S+/.test(n)) { box.textContent = ''; return; }
+    api({ action: 'peek', name: n }).then(d => {
+      if (!d.ok || who.value.trim().replace(/\s+/g, ' ') !== n) return;
+      box.innerHTML = d.used < (d.of || 2) ? `Your next run is <b>ranked run ${d.used + 1} of ${d.of || 2}</b>.` : 'You’ve used both ranked runs. This one is <b>practice</b>: play as often as you like.';
+    }).catch(() => {});
+  }
+  who.addEventListener('input', () => { clearTimeout(peekT); peekT = setTimeout(peek, 600); });
+  // Pause: the clock stops and the game is hidden.
+  function setPause(v) {
+    if (v && (!st.t0 || st.done || !$('intro').classList.contains('hidden'))) return;
+    st.paused = v; $('pause').classList.toggle('hidden', !v); lastAct = Date.now();
+  }
+  $('pzBtn').addEventListener('click', () => setPause(true));
+  $('pzGo').addEventListener('click', () => setPause(false));
+  addEventListener('keydown', e => {
+    if (st.paused) { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') setPause(false); e.preventDefault(); e.stopPropagation(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) setPause(true);
+  }, true);
+  (function offerResume() {
+    const d = readSave(); if (!d || d.pos >= TOTAL) return;
+    buildFlat(d.sel);
+    const A = ACTS[FLAT[d.pos].a], box = $('resume'); box.classList.remove('hidden');
+    box.innerHTML = `<div class="record" style="text-align:left"><b>Welcome back, ${esc(d.who)}.</b> Pick up in ${A.name} (★ ${d.stars} so far).
+      <div class="row" style="margin-top:8px"><button class="btn" id="resumeBtn">Continue my run</button><button class="btn ghost" id="freshBtn">Start a new run</button></div></div>`;
+    $('resumeBtn').addEventListener('click', () => {
+      Object.assign(st, d, { t0: Date.now(), done: false }); if (st.stage === 'done') { const pa = FLAT[st.pos].a; st.pos++; st.stage = 'card'; st.picked = null; if (st.pos < TOTAL && FLAT[st.pos].a !== pa) st.integrity = 10; }
+      $('intro').classList.add('hidden');
+      if (st.pos >= TOTAL) return finish();
+      const startOfAct = FLAT.findIndex(f => f.a === FLAT[st.pos].a) === st.pos && st.stage === 'card';
+      if (startOfAct) actIntro(FLAT[st.pos].a); else { $('game').classList.remove('hidden'); draw(); }
+    });
+    $('freshBtn').addEventListener('click', () => { clearSave(); box.classList.add('hidden'); });
+  })();
+
+  // =================== full screen + teaser ===================
+  const root = document.documentElement, isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function layout() {
+    document.body.classList.toggle('fs', isFs());
+    document.body.classList.toggle('teaser', !isFs() && innerHeight < 430);
+    const started = $('intro').classList.contains('hidden') || !!readSave();
+    $('playBtn').textContent = st.done ? '▶ See your results' : started ? '▶ Resume full screen' : '▶ Play full screen';
+    $('leader').innerHTML = st.leader ? `🏆 Leader: ${esc(st.leader.n)}, ${st.leader.p} ★ · ` : '';
+  }
+  const openTab = () => window.open(location.href.split('#')[0], '_blank', 'noopener');
+  function goFull() { const r = root.requestFullscreen || root.webkitRequestFullscreen; if (!r) return openTab(); try { const p = r.call(root); if (p && p.catch) p.catch(openTab); } catch (e) { openTab(); } }
+  $('playBtn').addEventListener('click', goFull);
+  $('newTab').addEventListener('click', e => { e.preventDefault(); openTab(); });
+  $('exitFs').addEventListener('click', () => (document.exitFullscreen || document.webkitExitFullscreen).call(document));
+  document.addEventListener('fullscreenchange', layout); document.addEventListener('webkitfullscreenchange', layout); addEventListener('resize', layout);
+
+  if (/[?&]test\b/.test(location.search)) window.__anom = { st, ACTS, get FLAT() { return FLAT; }, pickSel, buildFlat, playCard, answerWhy, next, setPause, cur: () => cur() };
+  layout(); loadLeader();
+})();
+</script>
+</body>
+</html>
